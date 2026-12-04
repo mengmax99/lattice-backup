@@ -1,0 +1,106 @@
+# Changelog
+
+Notable changes are recorded here. The project follows semantic versioning while
+it remains in developer preview.
+
+## 0.8.5 - 2026-12-04
+
+- Changed the project license to GNU AGPL-3.0-or-later.
+- Added commercial licensing information for closed-source distribution and
+  deployments that cannot comply with AGPL section 13.
+- Added contribution relicensing terms required for future dual licensing.
+- Added explicit open-source acknowledgements, provenance limitations, and
+  third-party credits to all README language pages.
+- Included AGPL, commercial licensing, acknowledgements, third-party notices,
+  and every bundled font license in release packages.
+- Added a domestic sponsorship section, official WeChat Pay and Alipay QR codes,
+  and an Afdian page placeholder.
+- Added real interface screenshots for both visual themes, preferences, and
+  network backup.
+- Added local diagnostic-log viewing and a privacy-redacted diagnostic report
+  export for GitHub issue reports.
+- Added a local-data and network privacy statement.
+- Added prominent development-preview warnings to the application, every README
+  language, and publishing metadata.
+- Fixed Clippy findings, made snapshot lock-file behavior explicit, and added
+  module-level source documentation.
+
+## 0.8.4 - 2026-12-04
+
+- Moved the author and GitHub profile into a visible badge below the sidebar brand.
+- Unified the network-location dialog with the terminal theme, including its
+  instructional panels, warning note, close control, and error state.
+
+## 0.8.3 - 2026-12-04
+
+- Added Max-Zzz to application, Cargo, installer, license, and publishing metadata.
+- Added a direct GitHub author link in the sidebar.
+- Added switchable Chinese, English, French, Russian, Korean, and Arabic README pages.
+
+## 0.8.2 - 2026-12-04
+
+- Added signed automatic update checks with 24-hour throttling and a manual check.
+- Added user-confirmed download and installation with progress and task-safety guards.
+- Added environment-driven updater configuration and updater artifact generation.
+
+## 0.8.1 - 2026-12-04
+
+- Completed the French, Russian, Korean, and Arabic UI and report translation catalogs.
+- Added parameterized locale messages, plural rules, locale-aware dates, durations,
+  capacities, speeds, percentages, and progress stages.
+- Kept paths, hashes, URLs, and technical identifiers LTR inside RTL layouts and
+  isolates mixed numeric content to prevent reordering.
+- Added automated UI and report translation coverage checks.
+- Localized the native window title when switching languages.
+
+## 0.8.0 - 2026-12-04
+
+- Added French, Russian, Korean, and Arabic interface localization.
+- Added RTL layout for the Arabic interface and Arabic HTML/Excel reports.
+- Added Arabic shaping and language-specific embedded fonts for PDF reports.
+- Localized all CSV report headers and added a UTF-8 BOM for spreadsheet apps.
+- Standardized non-Chinese interfaces on the English translation source to avoid
+  Chinese fallback text.
+- Fixed Windows startup opening an extra console/shell window.
+- Added upgrade and data-retention guidance in `docs/UPGRADING.md`.
+
+## 0.7.2 - 2026-12-04
+
+- Removed the duplicate standalone duplicate-analysis page.
+- Moved duplicate-group details into the scan workflow.
+- Unified navigation and typography across new pages.
+- Reduced oversized titles, status text, card values, and form labels.
+
+## 0.7.1 - 2026-12-04
+
+- Merged duplicate analysis into the backup workspace.
+- Aligned task and remote page typography with existing pages.
+
+## 0.7.0 - 2026-12-04
+
+- Added native SFTP, explicit FTPS, implicit FTPS, and plain FTP clients.
+- Added remote upload progress, cancellation, resume, read-back verification,
+  and temporary-file rename.
+- Added operating-system credential storage.
+- Added SSH host-key fingerprint pinning and explicit FTPS certificate options.
+- Added local protocol integration tests.
+
+## 0.6.0 - 2026-12-03
+
+- Added immutable incremental snapshots and snapshot manifests.
+- Added same-volume hard-link reuse with copy fallback.
+- Added snapshot retention and deleted-file candidates.
+- Added snapshot changes to reports and task templates.
+
+## 0.5.0 - 2026-12-03
+
+- Added task templates, schedules, missed-run catch-up, and single-run locking.
+
+## 0.4.0 - 2026-12-03
+
+- Added independent Chinese and English report templates.
+
+## 0.3.0 and earlier
+
+- Added content deduplication, multi-target copy, hash verification,
+  resumable writes, media metadata, still frames, and multi-format reports.

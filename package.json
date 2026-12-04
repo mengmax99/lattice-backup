@@ -1,0 +1,48 @@
+{
+  "name": "lattice-backup",
+  "description": "Local-first verified backup with incremental snapshots and native remote transfer",
+  "author": {
+    "name": "Max-Zzz",
+    "url": "https://github.com/mengmax99"
+  },
+  "homepage": "https://github.com/mengmax99/lattice-backup",
+  "license": "AGPL-3.0-or-later",
+  "private": true,
+  "version": "0.8.5",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 1420",
+    "build": "tsc && vite build",
+    "tauri": "tauri",
+    "app": "tauri dev",
+    "check": "npm run check:i18n && npm run check:links && npm run check:version && npm run build",
+    "check:i18n": "node scripts/check-i18n.mjs && node scripts/check-report-i18n.mjs",
+    "check:links": "node scripts/check-markdown-links.mjs",
+    "check:version": "node scripts/check-version-consistency.mjs",
+    "prepare:media": "node scripts/prepare-media-runtime.mjs",
+    "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml",
+    "test": "npm run build && npm run test:rust"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.8.0",
+    "@tauri-apps/plugin-dialog": "^2.4.0",
+    "@tauri-apps/plugin-process": "2.4.0",
+    "@tauri-apps/plugin-updater": "2.14.1",
+    "lucide-react": "^0.468.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.8.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "ffmpeg-static": "^5.3.0",
+    "ffprobe-static": "^3.1.0",
+    "typescript": "~5.7.2",
+    "vite": "^6.0.5"
+  }
+}

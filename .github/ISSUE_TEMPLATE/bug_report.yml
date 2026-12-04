@@ -1,0 +1,77 @@
+name: Bug report
+description: Report a reproducible problem
+title: "[Bug]: "
+labels: ["bug", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not include passwords, tokens, private host names, personal paths, or
+        unredacted diagnostic logs. Export a redacted report from Preferences and
+        review it before attaching. Report security vulnerabilities privately.
+  - type: input
+    id: version
+    attributes:
+      label: Lattice Backup version
+      placeholder: 0.8.5
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Windows 10/11
+        - macOS
+        - Linux
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: transport
+    attributes:
+      label: Transfer type
+      options:
+        - Local disk
+        - Removable disk
+        - SMB / UNC / mounted network volume
+        - SFTP
+        - Explicit FTPS
+        - Implicit FTPS
+        - Plain FTP
+        - Not transfer-related
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Reproduction steps
+      placeholder: |
+        1. Open ...
+        2. Select ...
+        3. Observe ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior and redacted diagnostics
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I removed credentials, private paths, and sensitive data.
+          required: true
+        - label: I reviewed the exported diagnostic report before attaching it.
+          required: false
+        - label: I searched existing issues.
+          required: true
