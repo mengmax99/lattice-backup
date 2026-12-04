@@ -10,21 +10,21 @@ Lattice Backup 使用 Tauri Updater。默认行为如下：
 - 正在扫描、备份或上传时禁止安装更新。
 - 更新包必须通过内嵌公钥的数字签名校验。
 
-当前仓库尚未配置 GitHub remote、更新服务器地址和 Updater 公钥，因此普通
-开发构建会显示“此构建尚未配置更新服务器”。这不影响其他功能。
+当前已发布的 0.8.5 构建未配置更新服务器地址和 Updater 公钥，因此设置页会显示
+“此构建尚未配置更新服务器”。这不影响其他功能。
 
 ## 发布配置
 
 生成一次 Updater 密钥，并安全保存私钥：
 
 ```bash
-npm run tauri -- signer generate -w .keys/lattice-updater.key
+npm run tauri -- signer generate -w D:\secure\lattice-updater.key
 ```
 
 不要把私钥提交到 Git。构建带自动更新的发布包时设置：
 
 ```powershell
-$env:LATTICE_UPDATE_ENDPOINT="https://github.com/mengmax99/<repo>/releases/latest/download/latest.json"
+$env:LATTICE_UPDATE_ENDPOINT="https://github.com/mengmax99/lattice-backup/releases/latest/download/latest.json"
 $env:LATTICE_UPDATER_PUBLIC_KEY="<tauri signer 输出的公钥>"
 $env:TAURI_SIGNING_PRIVATE_KEY_PATH="D:\secure\lattice-updater.key"
 $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD="<私钥密码>"
@@ -51,6 +51,30 @@ macOS 和 Linux 使用相同的环境变量运行对应构建脚本。
     }
   }
 }
+```
+
+## 生成更新清单
+
+构建完成后，NSIS 安装包旁边会生成 `.sig` 签名文件。使用仓库脚本生成
+`latest.json`：
+
+```bash
+node scripts/generate-latest-json.mjs \
+  --endpoint "https://github.com/mengmax99/lattice-backup/releases/latest/download/latest.json" \
+  --notes-file docs/releases/v0.8.6.md
+```
+
+脚本会从 `tauri.conf.json` 读取版本号，定位 NSIS 安装包和对应的 `.sig`，
+并生成带签名的更新清单。GitHub 会把资产名中的空格替换为点，脚本已按该
+规则生成下载 URL。
+
+发布时把安装包、`.sig` 和 `latest.json` 上传到同一个 Release，例如：
+
+```bash
+gh release upload v0.8.6 \
+  "src-tauri/target/release/bundle/nsis/Lattice Backup_0.8.6_x64-setup.exe" \
+  "src-tauri/target/release/bundle/nsis/Lattice Backup_0.8.6_x64-setup.exe.sig" \
+  "src-tauri/target/release/bundle/latest.json"
 ```
 
 正式发布时建议通过 GitHub Actions 或另一个可信 CI 构建，把私钥和密码保存为
