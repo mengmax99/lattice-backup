@@ -11,6 +11,9 @@
 > 또는 데이터 손실 위험이 있을 수 있습니다. 유일한 백업으로 사용하지 말고
 > 독립적인 사본을 보관하며 복원을 직접 확인하세요.
 
+> 상태: **Development Preview**. macOS와 Linux는 아직 플랫폼별 릴리스 검증이
+> 필요합니다.
+
 ## 소개
 
 Lattice Backup은 Windows, macOS 및 Linux용 로컬 백업 애플리케이션입니다.
@@ -31,7 +34,8 @@ Lattice Backup은 Windows, macOS 및 Linux용 로컬 백업 애플리케이션�
 - HTML, A4 가로 PDF, Excel, JSON 및 CSV 보고서.
 - 내장 FFmpeg/FFprobe 미디어 분석, 정지 화면 및 5/10프레임 연속 캡처.
 - 6개 언어 UI 및 보고서, 아랍어 RTL 지원.
-- 서명된 업데이트 확인과 사용자 확인 후 설치.
+- 서명된 업데이트 확인 기능 내장; 업데이트 서버는 릴리스 빌드 시 구성됩니다
+  (구성되지 않은 빌드는 안내를 표시합니다).
 
 ## 플랫폼
 
@@ -41,6 +45,7 @@ Lattice Backup은 Windows, macOS 및 Linux용 로컬 백업 애플리케이션�
 | macOS | 소스 빌드, 실험적 |
 | Linux | 소스 빌드, 실험적 |
 | SMB 2/3, UNC, 매핑 드라이브 | 운영 체제 탑재 사용 |
+| macOS Finder 마운트, Linux GVFS | 지원됨 |
 | AFP, NFS, WebDAV | 운영 체제 탑재 사용 |
 | SFTP, FTPS, FTP | 기본 클라이언트, FTP는 암호화되지 않음 |
 | Baidu, Quark, 115, Aliyun Drive | 로컬 동기화 폴더를 통해서만 지원 |

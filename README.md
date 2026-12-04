@@ -246,11 +246,11 @@ $env:LATTICE_STRESS_SKIP_REHASH = "1"
 
 ### Windows 安装版
 
-公开 Release 将提供：
+[GitHub Releases](https://github.com/mengmax99/lattice-backup/releases) 提供：
 
 - NSIS 安装程序。
 - MSI 安装程序。
-- 独立可执行文件。
+- `checksums.txt`（上述安装包的 SHA-256 校验值）。
 
 当前开发版要求 Windows 10/11 x64。
 

@@ -11,6 +11,9 @@ Auteur : [Max-Zzz](https://github.com/mengmax99)
 > Des bogues ou des risques de perte de données sont possibles. Ne l'utilisez pas
 > comme seule sauvegarde et vérifiez toujours la restauration.
 
+> État : **Development Preview**. macOS et Linux doivent encore faire l'objet de
+> tests de publication spécifiques.
+
 ## Présentation
 
 Lattice Backup est une application de sauvegarde locale pour Windows, macOS et
@@ -32,7 +35,9 @@ les rapports multimédias et les copies vers plusieurs cibles.
 - Rapports HTML, PDF A4 paysage, Excel, JSON et CSV.
 - Analyse FFmpeg/FFprobe intégrée, images fixes et séquences de 5 ou 10 images.
 - Interface et rapports en six langues, avec disposition RTL pour l'arabe.
-- Vérification signée des mises à jour, suivie d'une installation confirmée.
+- Vérification des mises à jour signées intégrée ; le serveur de mise à jour est
+  configuré lors de la compilation de la version (les builds non configurés
+  affichent un avis).
 
 ## Plateformes
 
@@ -42,6 +47,7 @@ les rapports multimédias et les copies vers plusieurs cibles.
 | macOS | Compilation source, expérimental |
 | Linux | Compilation source, expérimental |
 | SMB 2/3, UNC, lecteurs mappés | Via les montages du système |
+| Montages Finder (macOS), GVFS (Linux) | Pris en charge |
 | AFP, NFS, WebDAV | Via les montages du système |
 | SFTP, FTPS, FTP | Clients natifs; FTP reste non chiffré |
 | Baidu, Quark, 115, Aliyun Drive | Dossiers de synchronisation locaux uniquement |

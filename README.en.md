@@ -11,6 +11,9 @@ Author: [Max-Zzz](https://github.com/mengmax99)
 > Bugs or data-loss risks may exist. Do not use it as your only backup; keep an
 > independent copy and verify that files can be restored.
 
+> Status: **Development Preview**. macOS and Linux still need platform-specific
+> release testing.
+
 ## Overview
 
 Lattice Backup is a local desktop backup application for Windows, macOS, and
@@ -41,7 +44,8 @@ preferences page, and network backup workflow.
 - HTML, A4 landscape PDF, Excel, JSON, and CSV reports.
 - Embedded FFmpeg/FFprobe media analysis, still frames, and 5/10-frame sequences.
 - Chinese, English, French, Russian, Korean, and Arabic UI and report templates.
-- Signed update checks with user-confirmed download and installation.
+- Built-in signed update checks; the updater endpoint is configured at
+  release-build time (unconfigured builds show a notice).
 
 ## Platforms and protocols
 
@@ -51,6 +55,7 @@ preferences page, and network backup workflow.
 | macOS | Source build, experimental |
 | Linux | Source build, experimental |
 | SMB 2/3, UNC, mapped drives | Supported through OS mounts |
+| macOS Finder mounts, Linux GVFS | Supported |
 | AFP, NFS, WebDAV | Supported through OS mounts |
 | SFTP | Native client with resume and read-back verification |
 | FTPS explicit / implicit | Native client with certificate validation |
