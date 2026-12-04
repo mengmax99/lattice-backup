@@ -795,7 +795,8 @@ fn reuse_unchanged_file(
             .len();
         if size == file.size {
             if request.verify_after_copy {
-                let hash = hash_file_with_pause(target_path, hash_algorithm, Some(cancel), Some(pause))?;
+                let hash =
+                    hash_file_with_pause(target_path, hash_algorithm, Some(cancel), Some(pause))?;
                 if hash == file.hash {
                     tracker.add_verified(file.size);
                     let mut values = counters.lock().expect("destination counters lock");
@@ -938,7 +939,8 @@ fn copy_one_file(
             .len();
         if destination_size == file.size {
             if request.verify_after_copy {
-                let destination_hash = hash_file_with_pause(target_path, hash_algorithm, Some(cancel), Some(pause))?;
+                let destination_hash =
+                    hash_file_with_pause(target_path, hash_algorithm, Some(cancel), Some(pause))?;
                 if destination_hash == file.hash {
                     tracker.add_verified(file.size);
                     let mut values = counters.lock().expect("destination counters lock");
@@ -1008,7 +1010,12 @@ fn copy_one_file(
         ) {
             Ok(()) => {
                 let destination_hash = if request.verify_after_copy {
-                    match hash_file_with_pause(&temporary_path, hash_algorithm, Some(cancel), Some(pause)) {
+                    match hash_file_with_pause(
+                        &temporary_path,
+                        hash_algorithm,
+                        Some(cancel),
+                        Some(pause),
+                    ) {
                         Ok(hash) if hash == file.hash => {
                             tracker.add_verified(file.size);
                             Some(hash)

@@ -1185,10 +1185,8 @@ fn render_pdf(
                                 video.width.unwrap_or_default(),
                                 video.height.unwrap_or_default()
                             ));
-                            if let Some(codec) = video
-                                .codec_long_name
-                                .as_deref()
-                                .or(video.codec.as_deref())
+                            if let Some(codec) =
+                                video.codec_long_name.as_deref().or(video.codec.as_deref())
                             {
                                 parts.push(codec.to_string());
                             }
