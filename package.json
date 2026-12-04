@@ -20,6 +20,7 @@
     "check:links": "node scripts/check-markdown-links.mjs",
     "check:version": "node scripts/check-version-consistency.mjs",
     "prepare:media": "node scripts/prepare-media-runtime.mjs",
+    "prepare:latest-json": "node scripts/generate-latest-json.mjs",
     "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml",
     "test": "npm run build && npm run test:rust"
   },
