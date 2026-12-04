@@ -413,6 +413,14 @@ AGPL 的效力与代码托管平台无关。无论发布在 GitHub、Gitee 还�
 - `src-tauri/resources/licenses/` 中的全部 FFmpeg、FFprobe 和字体许可证
 - 与所发布 FFmpeg 构建对应的源码获取方式
 
+## 项目热度
+
+[![Star History Chart](https://api.star-history.com/svg?repos=mengmax99/lattice-backup&type=Date)](https://star-history.com/#mengmax99/lattice-backup&Date)
+
+![GitHub stars](https://img.shields.io/github/stars/mengmax99/lattice-backup)
+![GitHub forks](https://img.shields.io/github/forks/mengmax99/lattice-backup)
+![GitHub issues](https://img.shields.io/github/issues/mengmax99/lattice-backup)
+
 ## 参与与安全
 
 - [贡献指南](CONTRIBUTING.md)

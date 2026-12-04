@@ -110,6 +110,14 @@ Pay and Alipay QR codes, the future Afdian page, and safety guidance are
 available in [SPONSOR.md](SPONSOR.md). Sponsorship does not grant a commercial
 license.
 
+## Project growth
+
+[![Star History Chart](https://api.star-history.com/svg?repos=mengmax99/lattice-backup&type=Date)](https://star-history.com/#mengmax99/lattice-backup&Date)
+
+![GitHub stars](https://img.shields.io/github/stars/mengmax99/lattice-backup)
+![GitHub forks](https://img.shields.io/github/forks/mengmax99/lattice-backup)
+![GitHub issues](https://img.shields.io/github/issues/mengmax99/lattice-backup)
+
 ## License
 
 AGPL-3.0-or-later. Organizations that cannot comply with the AGPL can request a
