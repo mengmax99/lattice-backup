@@ -1669,34 +1669,33 @@ function BackupWorkspace({
   onManualPath: (mode: "source" | "target") => void;
 }) {
   const language = useUiLanguage();
-  const scanStartedAt = useRef<number | null>(null);
+  const scanHashStartedAt = useRef<number | null>(null);
   const [scanSpeedBps, setScanSpeedBps] = useState<number | null>(null);
   const [scanEtaMs, setScanEtaMs] = useState<number | null>(null);
 
   useEffect(() => {
     if (!scanning) {
-      scanStartedAt.current = null;
+      scanHashStartedAt.current = null;
       setScanSpeedBps(null);
       setScanEtaMs(null);
-    } else if (scanStartedAt.current === null) {
-      scanStartedAt.current = Date.now();
     }
   }, [scanning]);
 
   useEffect(() => {
     if (!scanning || !scanProgress || scanProgress.phase !== "hashing") {
+      scanHashStartedAt.current = null;
       setScanSpeedBps(null);
       setScanEtaMs(null);
       return;
     }
-    const startedAt = scanStartedAt.current;
-    const done = scanProgress.processedBytes;
-    const total = scanProgress.totalBytes;
-    if (!startedAt || done <= 0 || total <= 0) {
+    if (scanHashStartedAt.current === null) {
+      scanHashStartedAt.current = Date.now();
       return;
     }
-    const elapsedMs = Date.now() - startedAt;
-    if (elapsedMs < 1500) {
+    const done = scanProgress.processedBytes;
+    const total = scanProgress.totalBytes;
+    const elapsedMs = Date.now() - scanHashStartedAt.current;
+    if (done <= 0 || total <= 0 || elapsedMs < 1500) {
       return;
     }
     const speed = done / (elapsedMs / 1000);
