@@ -14,6 +14,9 @@ Auteur : [Max-Zzz](https://github.com/mengmax99)
 > État : **Development Preview**. macOS et Linux doivent encore faire l'objet de
 > tests de publication spécifiques.
 
+> Cette page est un aperçu condensé. Le [README chinois](README.md) contient la
+> documentation complète.
+
 ## Présentation
 
 Lattice Backup est une application de sauvegarde locale pour Windows, macOS et
@@ -63,6 +66,47 @@ npm run app
 Les scripts de publication se trouvent dans `scripts/`. Consultez
 [UPDATES.md](docs/UPDATES.md), [UPGRADING.md](docs/UPGRADING.md) et
 [SECURITY.md](SECURITY.md).
+
+## Téléchargement et mises à jour
+
+- Les installateurs Windows (NSIS et MSI) et les sommes de contrôle SHA-256 sont
+  publiés dans les
+  [GitHub Releases](https://github.com/mengmax99/lattice-backup/releases).
+- Les versions 0.8.5 et antérieures ne disposent pas de point de terminaison de
+  mise à jour. Installez une fois la version 0.8.6 ou ultérieure manuellement ;
+  les versions suivantes peuvent se mettre à jour depuis l'application.
+- La vérification des mises à jour a lieu au plus une fois par jour ; elle
+  demande une confirmation explicite avant le téléchargement ou l'installation.
+  Les mises à jour sont refusées si leur signature ne correspond pas à la clé
+  publique intégrée.
+
+## Sécurité des données
+
+- L'application s'exécute localement, n'envoie aucun fichier et ne contient
+  aucune télémétrie.
+- L'analyse ne fait que lire les fichiers sources.
+- Les sauvegardes ne modifient, ne déplacent et ne suppriment jamais les
+  fichiers sources.
+- Les conflits inconnus ne sont jamais écrasés automatiquement.
+- Les identifiants réseau sont gérés par le coffre du système ; l'application
+  n'enregistre pas les mots de passe.
+- Les rapports sont stockés dans le dossier `.lattice-reports` de chaque cible.
+
+## Limites connues
+
+- Les compilations macOS et Linux restent expérimentales.
+- Les clients distants natifs utilisent l'authentification par mot de passe ;
+  les clés SSH ne sont pas prises en charge.
+- Les services cloud passent par leurs dossiers de synchronisation locaux ;
+  aucune intégration OAuth officielle n'est fournie.
+- Les tâches planifiées nécessitent que l'application soit en cours d'exécution.
+- La réutilisation par liens physiques dépend du système de fichiers ; sinon une
+  copie complète est effectuée.
+- Chaque tâche rescanne les sources ; aucun index inter-tâches n'est disponible.
+- L'outil ne réalise pas de sauvegarde système, de restauration bare-metal ni de
+  sauvegarde cohérente de bases de données.
+
+Voir le [README chinois](README.md) pour la documentation complète.
 
 ## Crédits open source
 

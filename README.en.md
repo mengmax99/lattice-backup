@@ -14,6 +14,9 @@ Author: [Max-Zzz](https://github.com/mengmax99)
 > Status: **Development Preview**. macOS and Linux still need platform-specific
 > release testing.
 
+> This page is a condensed overview. The [Chinese README](README.md) contains the
+> full documentation.
+
 ## Overview
 
 Lattice Backup is a local desktop backup application for Windows, macOS, and
@@ -82,6 +85,16 @@ npm run app
 Build release packages with `scripts/build.ps1`, `scripts/build-macos.sh`, or
 `scripts/build-linux.sh`.
 
+## Releases and updates
+
+- Windows installers (NSIS and MSI) and SHA-256 checksums are published on
+  [GitHub Releases](https://github.com/mengmax99/lattice-backup/releases).
+- 0.8.5 and earlier do not include an update endpoint. Install 0.8.6 or later
+  once manually; later versions can update from inside the application.
+- Update checks run at most once a day, show a prompt, and require explicit user
+  confirmation before downloading or installing. Updates are rejected unless
+  they match the embedded signing key.
+
 ## Security and data safety
 
 - The application runs locally and contains no telemetry.
@@ -94,6 +107,22 @@ Build release packages with `scripts/build.ps1`, `scripts/build-macos.sh`, or
 See [UPDATES.md](docs/UPDATES.md), [UPGRADING.md](docs/UPGRADING.md), and
 [SECURITY.md](SECURITY.md) for operational details. See [PRIVACY.md](PRIVACY.md)
 for data handling and [DIAGNOSTICS.md](docs/DIAGNOSTICS.md) for troubleshooting.
+
+## Known limitations
+
+- macOS and Linux source builds remain experimental until they receive
+  platform-specific release testing.
+- Native remote clients currently use password authentication; SSH private-key
+  authentication is not implemented.
+- Cloud drives are accessed through their local sync folders; no official OAuth
+  integrations are provided.
+- Scheduled tasks require the application to be running; no background service
+  is installed.
+- Hard-link reuse only applies on file systems that support hard links;
+  otherwise files are copied in full.
+- Every task scans the source tree again; there is no cross-task metadata index.
+- Not a system-image, bare-metal restore, or database-consistent backup tool,
+  and there is no iPhone/iPad system-level backup.
 
 ## Open-source credits
 

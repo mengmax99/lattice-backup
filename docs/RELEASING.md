@@ -38,7 +38,7 @@ gh pr list --state merged --search "merged:>=2026-12-01"
 ```powershell
 $env:LATTICE_UPDATE_ENDPOINT="https://github.com/mengmax99/lattice-backup/releases/latest/download/latest.json"
 $env:LATTICE_UPDATER_PUBLIC_KEY="<公钥>"
-$env:TAURI_SIGNING_PRIVATE_KEY_PATH="D:\secure\lattice-updater.key"
+$env:TAURI_SIGNING_PRIVATE_KEY="D:\secure\lattice-updater.key"
 $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD="<私钥密码>"
 .\scripts\build.ps1
 ```
