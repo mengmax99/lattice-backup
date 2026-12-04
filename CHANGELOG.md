@@ -3,6 +3,18 @@
 Notable changes are recorded here. The project follows semantic versioning while
 it remains in developer preview.
 
+## 0.8.7 - 2026-12-04
+
+- Persisted scan and backup progress snapshots and poll them so the UI recovers
+  after minimizing or switching pages.
+- Disabled Windows WebView background throttling during long jobs.
+- Added backup pause/resume and scan/backup cancellation; read-back
+  verification is pausable as well.
+- Notified when a manual update check finds no update, localized update notes by
+  UI language, and made release notes bilingual.
+- Kept photos at a single frame in reports and added image-specific metadata.
+- Enlarged update settings text and tightened remote page typography.
+
 ## 0.8.6 - 2026-12-04
 
 - Enabled signed automatic updates for Windows release builds, including the
