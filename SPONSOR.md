@@ -1,0 +1,72 @@
+# Sponsor Lattice Backup
+
+Lattice Backup is developed and maintained by **Max-Zzz**. Sponsorship is
+voluntary and helps fund development, testing, signing, documentation, and
+long-term maintenance.
+
+Sponsorship does not purchase a commercial software license, priority support,
+or ownership of the project. A separate written agreement is required for
+commercial licensing: see [COMMERCIAL_LICENSE.md](COMMERCIAL_LICENSE.md).
+
+## WeChat Pay
+
+<p align="center">
+  <img src="assets/sponsor/wechat-pay-qr.jpg" width="330" alt="WeChat Pay sponsorship QR code">
+</p>
+
+## Alipay
+
+<p align="center">
+  <img src="assets/sponsor/alipay-qr.jpg" width="330" alt="Alipay sponsorship QR code">
+</p>
+
+## Afdian
+
+An official Afdian creator page will be added here after it is created. Until
+then, use the WeChat Pay or Alipay code above.
+
+<!-- Add the verified Afdian creator URL here when available. -->
+
+## Sponsorship safety
+
+- Only the QR codes in this repository are official.
+- Verify the repository URL and author before paying.
+- Forks may replace payment images or links; do not assume they are official.
+- Never send passwords, OTP codes, private keys, or server credentials to claim
+  sponsorship or support.
+
+---
+
+# 赞助 Lattice Backup
+
+Lattice Backup 由 **Max-Zzz** 开发和维护。赞助完全自愿，用于支持持续开发、测试、
+代码签名、文档和长期维护。
+
+赞助不等于购买商业授权、优先技术支持或项目所有权。商业授权必须以
+[COMMERCIAL_LICENSE.md](COMMERCIAL_LICENSE.md) 所述的单独书面协议为准。
+
+## 微信支付
+
+<p align="center">
+  <img src="assets/sponsor/wechat-pay-qr.jpg" width="330" alt="微信支付赞助收款码">
+</p>
+
+## 支付宝
+
+<p align="center">
+  <img src="assets/sponsor/alipay-qr.jpg" width="330" alt="支付宝赞助收款码">
+</p>
+
+## 爱发电
+
+爱发电创作者主页创建后会在本页面加入官方链接。在链接补充前，请使用上方微信或
+支付宝赞赏码。
+
+<!-- 爱发电创作者主页开通后，在此加入经过核对的官方链接。 -->
+
+## 赞助安全
+
+- 只使用本仓库中展示的官方收款码。
+- 付款前核对仓库地址和作者身份。
+- Fork 可能替换图片或链接，请不要默认它们属于官方。
+- 赞助或获取支持时，不要向任何人提供密码、验证码、私钥或服务器凭据。

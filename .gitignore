@@ -1,0 +1,31 @@
+# Dependencies and build output
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/
+target/
+coverage/
+
+# Generated media runtime (restore with npm run prepare:media)
+src-tauri/resources/bin/
+
+# Local test and release output
+.e2e-fixtures/
+tmp/
+output/
+release/
+*.log
+*.pdb
+
+# Local editor and environment files
+.env
+.env.*
+.keys/
+updater.generated.json
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Partial backup files created by tests or interrupted local runs
+*.lattice-part

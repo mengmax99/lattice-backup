@@ -1,0 +1,18 @@
+{
+  "bundle": {
+    "resources": {
+      "resources/bin/windows/ffmpeg.exe": "resources/bin/windows/ffmpeg.exe",
+      "resources/bin/windows/ffprobe.exe": "resources/bin/windows/ffprobe.exe",
+      "resources/licenses/FFmpeg-LICENSE.txt": "resources/licenses/FFmpeg-LICENSE.txt",
+      "resources/licenses/FFprobe-Package-LICENSE.txt": "resources/licenses/FFprobe-Package-LICENSE.txt",
+      "resources/licenses/NotoSansSC-OFL.txt": "resources/licenses/NotoSansSC-OFL.txt",
+      "resources/licenses/NotoSans-OFL.txt": "resources/licenses/NotoSans-OFL.txt",
+      "resources/licenses/Vazirmatn-OFL.txt": "resources/licenses/Vazirmatn-OFL.txt",
+      "resources/licenses/NanumGothic-OFL.txt": "resources/licenses/NanumGothic-OFL.txt",
+      "../LICENSE": "legal/LICENSE",
+      "../COMMERCIAL_LICENSE.md": "legal/COMMERCIAL_LICENSE.md",
+      "../ACKNOWLEDGEMENTS.md": "legal/ACKNOWLEDGEMENTS.md",
+      "../THIRD_PARTY_NOTICES.md": "legal/THIRD_PARTY_NOTICES.md"
+    }
+  }
+}
