@@ -3461,20 +3461,20 @@ small {
 .update-settings-controls small {
   margin: 5px 0 0;
   color: var(--muted);
-  font-size: 9px;
+  font-size: 11px;
   line-height: 1.55;
 }
 
 .update-current-version {
   color: #27466f;
-  font: 700 9px/1.4 ui-monospace, "Cascadia Code", monospace;
+  font: 700 11px/1.4 ui-monospace, "Cascadia Code", monospace;
 }
 
 .update-status {
   display: block;
   margin-top: 8px;
   color: #1c735c;
-  font-size: 9px;
+  font-size: 11px;
 }
 
 .update-status.error {
@@ -3485,13 +3485,17 @@ small {
   display: block;
   margin-top: 6px;
   color: var(--muted);
-  font-size: 8px;
+  font-size: 10px;
 }
 
 .update-settings-controls {
   display: grid;
   align-content: start;
   gap: 8px;
+}
+
+.update-settings-card .toggle-row {
+  font-size: 11px;
 }
 
 .update-settings-actions,
@@ -3510,13 +3514,13 @@ small {
 }
 
 .update-notes strong {
-  font: 700 9px/1.4 ui-monospace, "Cascadia Code", monospace;
+  font: 700 11px/1.4 ui-monospace, "Cascadia Code", monospace;
 }
 
 .update-notes p {
   margin: 5px 0 0;
   color: var(--muted);
-  font-size: 9px;
+  font-size: 11px;
   line-height: 1.6;
   white-space: pre-wrap;
 }
