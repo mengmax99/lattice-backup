@@ -3,6 +3,19 @@
 Notable changes are recorded here. The project follows semantic versioning while
 it remains in developer preview.
 
+## 0.8.6 - 2026-12-04
+
+- Enabled signed automatic updates for Windows release builds, including the
+  update endpoint, embedded public key, and signed update artifacts.
+- Added a `latest.json` generator and documented the release workflow.
+- Added a draft-release workflow that prepares release notes when a version tag
+  is pushed.
+- Fixed CI media tests to resolve the bundled FFmpeg runtime on all platforms.
+- Fixed Linux Clippy unused-import warnings in platform-specific tests.
+- Corrected README update-check descriptions and release information across all
+  language versions.
+- Added project growth badges to the README.
+
 ## 0.8.5 - 2026-12-04
 
 - Changed the project license to GNU AGPL-3.0-or-later.
