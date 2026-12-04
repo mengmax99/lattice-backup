@@ -1002,7 +1002,7 @@ export default function App() {
         onAuthor={() => void openAuthorPage()}
       />
       <main className="main-panel">
-        <header className="topbar">
+        <header className={`topbar ${page}`}>
           <div>
             <div className="eyebrow">{titles[page].eyebrow}</div>
             <h1>{titles[page].title}</h1>
@@ -1669,6 +1669,41 @@ function BackupWorkspace({
   onManualPath: (mode: "source" | "target") => void;
 }) {
   const language = useUiLanguage();
+  const scanStartedAt = useRef<number | null>(null);
+  const [scanSpeedBps, setScanSpeedBps] = useState<number | null>(null);
+  const [scanEtaMs, setScanEtaMs] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!scanning) {
+      scanStartedAt.current = null;
+      setScanSpeedBps(null);
+      setScanEtaMs(null);
+    } else if (scanStartedAt.current === null) {
+      scanStartedAt.current = Date.now();
+    }
+  }, [scanning]);
+
+  useEffect(() => {
+    if (!scanning || !scanProgress || scanProgress.phase !== "hashing") {
+      setScanSpeedBps(null);
+      setScanEtaMs(null);
+      return;
+    }
+    const startedAt = scanStartedAt.current;
+    const done = scanProgress.processedBytes;
+    const total = scanProgress.totalBytes;
+    if (!startedAt || done <= 0 || total <= 0) {
+      return;
+    }
+    const elapsedMs = Date.now() - startedAt;
+    if (elapsedMs < 1500) {
+      return;
+    }
+    const speed = done / (elapsedMs / 1000);
+    setScanSpeedBps(speed);
+    setScanEtaMs(done < total ? ((total - done) / speed) * 1000 : 0);
+  }, [scanning, scanProgress]);
+
   const scanPercent =
     scanProgress?.phase === "enumerating"
       ? Math.min(12, 4 + scanProgress.processedFiles / 1000)
@@ -1682,14 +1717,14 @@ function BackupWorkspace({
           : scanning
             ? 6
             : 0;
+  const verifyFactor = settings.verifyAfterCopy ? 2 : 1;
+  const totalWorkBytes = (backupProgress?.totalBytes ?? 0) * verifyFactor;
+  const doneWorkBytes = backupProgress
+    ? backupProgress.copiedBytes + backupProgress.verifiedBytes
+    : 0;
   const backupPercent =
-    backupProgress?.totalBytes && backupProgress.totalBytes > 0
-      ? Math.min(
-          100,
-          ((backupProgress.copiedBytes + backupProgress.verifiedBytes) /
-            backupProgress.totalBytes) *
-            100
-        )
+    totalWorkBytes > 0
+      ? Math.min(100, (doneWorkBytes / totalWorkBytes) * 100)
       : backupProgress?.phase === "complete"
         ? 100
         : 0;
@@ -1702,16 +1737,7 @@ function BackupWorkspace({
         historyItems
       )
     : null;
-  const remainingBackupBytes = backupProgress
-    ? Math.max(
-        0,
-        backupProgress.totalBytes -
-          Math.min(
-            backupProgress.totalBytes,
-            backupProgress.copiedBytes + backupProgress.verifiedBytes
-          )
-      )
-    : 0;
+  const remainingBackupBytes = Math.max(0, totalWorkBytes - doneWorkBytes);
   const liveEtaMs =
     backupProgress && backupProgress.speedBytesPerSecond > 0
       ? (remainingBackupBytes / backupProgress.speedBytesPerSecond) * 1000
@@ -2054,8 +2080,18 @@ function BackupWorkspace({
           title={localizedScanProgressMessage(scanProgress, language)}
           detail={scanProgress.currentFile || translateUiText("正在处理目录结构", language)}
           percent={scanPercent}
-          primary={formatCount(language, "files", scanProgress.processedFiles)}
-          secondary={`${formatBytes(scanProgress.processedBytes, language)} / ${formatBytes(scanProgress.totalBytes, language)}`}
+          files={
+            scanProgress.totalFiles > 0
+              ? `${formatNumberForLocale(scanProgress.processedFiles, language)} / ${formatNumberForLocale(scanProgress.totalFiles, language)}`
+              : formatNumberForLocale(scanProgress.processedFiles, language)
+          }
+          bytes={
+            scanProgress.totalBytes > 0
+              ? `${formatBytes(scanProgress.processedBytes, language)} / ${formatBytes(scanProgress.totalBytes, language)}`
+              : formatBytes(scanProgress.processedBytes, language)
+          }
+          speed={scanSpeedBps !== null ? formatSpeed(scanSpeedBps, language) : undefined}
+          eta={scanEtaMs !== null ? formatDuration(scanEtaMs, language) : undefined}
         />
       )}
 
@@ -2148,9 +2184,15 @@ function BackupWorkspace({
           title={localizedBackupProgressMessage(backupProgress, language)}
           detail={backupProgress.currentFile || translateUiText("正在准备文件", language)}
           percent={backupPercent}
-          primary={`${formatSpeed(backupProgress.speedBytesPerSecond, language)} · ${formatCount(language, "items", backupProgress.totalFiles)}`}
-          secondary={`${formatBytes(backupProgress.copiedBytes + backupProgress.verifiedBytes, language)} / ${formatBytes(backupProgress.totalBytes, language)}`}
-          eta={liveEtaMs !== null ? translateMessage(language, "progressEta", { duration: formatDuration(liveEtaMs, language) }) : undefined}
+          files={`${formatNumberForLocale(backupProgress.processedFiles, language)} / ${formatNumberForLocale(backupProgress.totalFiles, language)}`}
+          bytes={`${formatBytes(backupProgress.copiedBytes, language)} / ${formatBytes(backupProgress.totalBytes, language)}`}
+          verifyBytes={
+            settings.verifyAfterCopy
+              ? `${formatBytes(backupProgress.verifiedBytes, language)} / ${formatBytes(backupProgress.totalBytes, language)}`
+              : undefined
+          }
+          speed={formatSpeed(backupProgress.speedBytesPerSecond, language)}
+          eta={liveEtaMs !== null ? formatDuration(liveEtaMs, language) : undefined}
           target={backupProgress.activeTarget || undefined}
           onCancel={onCancel}
         />
@@ -2222,8 +2264,10 @@ function RunProgress({
   title,
   detail,
   percent,
-  primary,
-  secondary,
+  files,
+  bytes,
+  verifyBytes,
+  speed,
   eta,
   target,
   onCancel
@@ -2232,8 +2276,10 @@ function RunProgress({
   title: string;
   detail: string;
   percent: number;
-  primary: string;
-  secondary: string;
+  files: string;
+  bytes: string;
+  verifyBytes?: string;
+  speed?: string;
   eta?: string;
   target?: string;
   onCancel?: () => void;
@@ -2258,15 +2304,38 @@ function RunProgress({
         <span style={{ width: `${Math.max(2, Math.min(100, percent))}%` }} />
       </div>
       <div className="run-meta">
-        <span>{primary}</span>
-        {target && (
-          <span className="run-target">
-            {translateUiText("目标", language)}:{" "}
-            <span dir="ltr">{basename(target)}</span>
-          </span>
+        <div className="run-metric">
+          <span>{translateUiText("文件", language)}</span>
+          <strong dir="ltr">{files}</strong>
+        </div>
+        <div className="run-metric">
+          <span>{translateUiText("数据", language)}</span>
+          <strong dir="ltr">{bytes}</strong>
+        </div>
+        {verifyBytes && (
+          <div className="run-metric">
+            <span>{translateUiText("校验", language)}</span>
+            <strong dir="ltr">{verifyBytes}</strong>
+          </div>
         )}
-        {eta && <span className="run-eta">{eta}</span>}
-        <span className="run-byte-progress">{secondary}</span>
+        {speed && (
+          <div className="run-metric">
+            <span>{translateUiText("速度", language)}</span>
+            <strong dir="ltr">{speed}</strong>
+          </div>
+        )}
+        {eta && (
+          <div className="run-metric run-eta">
+            <span>{translateUiText("预计剩余", language)}</span>
+            <strong dir="ltr">{eta}</strong>
+          </div>
+        )}
+        {target && (
+          <div className="run-metric run-target">
+            <span>{translateUiText("目标", language)}</span>
+            <strong dir="ltr">{basename(target)}</strong>
+          </div>
+        )}
         {onCancel && (
           <button className="cancel-button" onClick={onCancel}>
             <CircleStop size={15} /> 取消
