@@ -11,14 +11,14 @@ mod system;
 
 use backup::BackupJobContext;
 use models::{
-    BackupRequest, BackupSummary, DestinationProfile, RemoteConnectionInfo, RemoteProfile,
-    RemoteTransferProgress, RemoteTransferRequest, RemoteTransferSummary, ScanManifest,
-    ScanProgress, ScanRequest, ScanSummary,
+    BackupRequest, BackupSummary, DestinationProfile, JobProgressSnapshot, RemoteConnectionInfo,
+    RemoteProfile, RemoteTransferProgress, RemoteTransferRequest, RemoteTransferSummary,
+    ScanManifest, ScanProgress, ScanRequest, ScanSummary,
 };
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 
 #[derive(Default)]
 struct AppState {
@@ -26,6 +26,10 @@ struct AppState {
     scans: Mutex<HashMap<String, ScanSummary>>,
     cancellations: Mutex<HashMap<String, Arc<AtomicBool>>>,
     remote_cancellations: Mutex<HashMap<String, Arc<AtomicBool>>>,
+    scan_cancel: Mutex<Option<Arc<AtomicBool>>>,
+    scan_progress: Mutex<Option<ScanProgress>>,
+    backup_progress: Mutex<Option<models::BackupProgress>>,
+    backup_pauses: Mutex<HashMap<String, Arc<AtomicBool>>>,
 }
 
 #[tauri::command]
@@ -35,17 +39,30 @@ async fn scan_job(
     request: ScanRequest,
 ) -> Result<ScanSummary, String> {
     let cancel = Arc::new(AtomicBool::new(false));
+    if let Ok(mut slot) = state.scan_progress.lock() {
+        *slot = None;
+    }
+    *state
+        .scan_cancel
+        .lock()
+        .map_err(|_| "扫描取消锁不可用".to_string())? = Some(Arc::clone(&cancel));
     let progress_app = app.clone();
     let emit = move |progress: ScanProgress| {
+        if let Ok(mut slot) = progress_app.state::<AppState>().scan_progress.lock() {
+            *slot = Some(progress.clone());
+        }
         let _ = progress_app.emit("scan-progress", progress);
     };
     let request_for_worker = request.clone();
     let cancel_for_worker = Arc::clone(&cancel);
-    let result = tauri::async_runtime::spawn_blocking(move || {
+    let joined = tauri::async_runtime::spawn_blocking(move || {
         scanner::scan_job(&request_for_worker, cancel_for_worker, emit)
     })
-    .await
-    .map_err(|error| format!("扫描任务异常退出：{error}"))??;
+    .await;
+    if let Ok(mut slot) = state.scan_cancel.lock() {
+        *slot = None;
+    }
+    let result = joined.map_err(|error| format!("扫描任务异常退出：{error}"))??;
     let (summary, manifest) = result;
     let session_id = summary.session_id.clone();
     state
@@ -102,19 +119,35 @@ async fn run_backup(
         )
     };
 
+    let pause_session_id = request.session_id.clone();
+    let pause = Arc::new(AtomicBool::new(false));
+    if let Ok(mut slot) = state.backup_progress.lock() {
+        *slot = None;
+    }
+    state
+        .backup_pauses
+        .lock()
+        .map_err(|_| "备份暂停锁不可用".to_string())?
+        .insert(pause_session_id.clone(), Arc::clone(&pause));
     let progress_app = app.clone();
     let emit: Arc<dyn Fn(models::BackupProgress) + Send + Sync> = Arc::new(move |progress| {
+        if let Ok(mut slot) = progress_app.state::<AppState>().backup_progress.lock() {
+            *slot = Some(progress.clone());
+        }
         let _ = progress_app.emit("backup-progress", progress);
     });
     let context = BackupJobContext {
         scan_summary,
         manifest,
     };
-    tauri::async_runtime::spawn_blocking(move || {
-        backup::run_backup(context, &request, cancel, emit)
+    let joined = tauri::async_runtime::spawn_blocking(move || {
+        backup::run_backup(context, &request, cancel, emit, pause)
     })
-    .await
-    .map_err(|error| format!("备份任务异常退出：{error}"))?
+    .await;
+    if let Ok(mut pauses) = state.backup_pauses.lock() {
+        pauses.remove(&pause_session_id);
+    }
+    joined.map_err(|error| format!("备份任务异常退出：{error}"))?
 }
 
 #[tauri::command]
@@ -127,6 +160,59 @@ fn cancel_job(state: State<'_, AppState>, session_id: String) -> Result<(), Stri
         flag.store(true, Ordering::Relaxed);
     }
     Ok(())
+}
+
+#[tauri::command]
+fn cancel_scan(state: State<'_, AppState>) -> Result<(), String> {
+    let guard = state
+        .scan_cancel
+        .lock()
+        .map_err(|_| "扫描取消锁不可用".to_string())?;
+    if let Some(flag) = guard.as_ref() {
+        flag.store(true, Ordering::Relaxed);
+    }
+    Ok(())
+}
+
+#[tauri::command]
+fn set_job_paused(
+    state: State<'_, AppState>,
+    session_id: String,
+    paused: bool,
+) -> Result<(), String> {
+    let pauses = state
+        .backup_pauses
+        .lock()
+        .map_err(|_| "备份暂停锁不可用".to_string())?;
+    if let Some(flag) = pauses.get(&session_id) {
+        flag.store(paused, Ordering::Relaxed);
+    }
+    Ok(())
+}
+
+#[tauri::command]
+fn get_job_progress(state: State<'_, AppState>) -> Result<JobProgressSnapshot, String> {
+    let scan = state
+        .scan_progress
+        .lock()
+        .map_err(|_| "扫描进度锁不可用".to_string())?
+        .clone();
+    let backup = state
+        .backup_progress
+        .lock()
+        .map_err(|_| "备份进度锁不可用".to_string())?
+        .clone();
+    let backup_paused = state
+        .backup_pauses
+        .lock()
+        .map_err(|_| "备份暂停锁不可用".to_string())?
+        .values()
+        .any(|flag| flag.load(Ordering::Relaxed));
+    Ok(JobProgressSnapshot {
+        scan,
+        backup,
+        backup_paused,
+    })
 }
 
 #[tauri::command]
@@ -294,6 +380,9 @@ pub fn run() {
             scan_job,
             run_backup,
             cancel_job,
+            cancel_scan,
+            set_job_paused,
+            get_job_progress,
             inspect_destination,
             inspect_destinations,
             open_path,

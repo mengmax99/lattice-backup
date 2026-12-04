@@ -505,14 +505,17 @@ html[dir="rtl"] .fact strong,html[dir="rtl"] .tags{{unicode-bidi:plaintext}}
                 escape_html(title),
                 escape_html(&display_path(&file.source_path))
             );
-            media_fact(
-                &mut html,
-                report_text(language, "时长", "Duration"),
-                &metadata
-                    .duration_seconds
-                    .map(format_media_duration)
-                    .unwrap_or_else(|| report_text(language, "未知", "Unknown").into()),
-            );
+            let is_image = metadata.kind == "image";
+            if !is_image {
+                media_fact(
+                    &mut html,
+                    report_text(language, "时长", "Duration"),
+                    &metadata
+                        .duration_seconds
+                        .map(format_media_duration)
+                        .unwrap_or_else(|| report_text(language, "未知", "Unknown").into()),
+                );
+            }
             media_fact(
                 &mut html,
                 report_text(language, "格式 / 封装", "Format / container"),
@@ -531,20 +534,53 @@ html[dir="rtl"] .fact strong,html[dir="rtl"] .tags{{unicode-bidi:plaintext}}
                         video.height.unwrap_or_default()
                     ),
                 );
+                if is_image {
+                    media_fact(
+                        &mut html,
+                        report_text(language, "图像编码", "Image codec"),
+                        video
+                            .codec_long_name
+                            .as_deref()
+                            .or(video.codec.as_deref())
+                            .unwrap_or(report_text(language, "未知", "Unknown")),
+                    );
+                    if let Some(pixel_format) = &video.pixel_format {
+                        media_fact(
+                            &mut html,
+                            report_text(language, "像素格式", "Pixel format"),
+                            pixel_format,
+                        );
+                    }
+                } else {
+                    media_fact(
+                        &mut html,
+                        report_text(language, "帧率 / 视频编码", "Frame rate / video codec"),
+                        &format!(
+                            "{} fps · {}",
+                            video
+                                .frame_rate
+                                .map(|rate| format!("{rate:.2}"))
+                                .unwrap_or_else(|| "?".into()),
+                            video
+                                .codec
+                                .as_deref()
+                                .unwrap_or(report_text(language, "未知", "Unknown"))
+                        ),
+                    );
+                }
+            }
+            if is_image {
+                if let Some(created) = &metadata.creation_time {
+                    media_fact(
+                        &mut html,
+                        report_text(language, "创建时间", "Created"),
+                        created,
+                    );
+                }
                 media_fact(
                     &mut html,
-                    report_text(language, "帧率 / 视频编码", "Frame rate / video codec"),
-                    &format!(
-                        "{} fps · {}",
-                        video
-                            .frame_rate
-                            .map(|rate| format!("{rate:.2}"))
-                            .unwrap_or_else(|| "?".into()),
-                        video
-                            .codec
-                            .as_deref()
-                            .unwrap_or(report_text(language, "未知", "Unknown"))
-                    ),
+                    report_text(language, "文件大小", "File size"),
+                    &format_bytes(file.size),
                 );
             }
             if let Some(audio) = &metadata.audio {
@@ -1134,37 +1170,64 @@ fn render_pdf(
                 row = row.element(PdfMediaCard::new(
                     title,
                     &metadata.kind.to_uppercase(),
-                    &format!(
-                        "{} · {} · {} {} · {} {}",
-                        report_text(
-                            language,
-                            match metadata.kind.as_str() {
-                                "video" => "视频",
-                                "audio" => "音频",
-                                _ => "图像",
-                            },
-                            match metadata.kind.as_str() {
-                                "video" => "video",
-                                "audio" => "audio",
-                                _ => "image",
-                            },
-                        ),
-                        metadata.format_name.as_deref().unwrap_or(report_text(
-                            language,
-                            "未知格式",
-                            "unknown format",
-                        )),
-                        report_text(language, "时长", "duration"),
-                        metadata
-                            .duration_seconds
-                            .map(format_media_duration)
-                            .unwrap_or_else(|| report_text(language, "未知", "unknown").into()),
-                        report_text(language, "码率", "bitrate"),
-                        metadata
-                            .bit_rate
-                            .map(format_bitrate)
-                            .unwrap_or_else(|| report_text(language, "未知", "unknown").into())
-                    ),
+                    &if metadata.kind == "image" {
+                        let mut parts = vec![
+                            report_text(language, "图像", "image").to_string(),
+                            metadata
+                                .format_name
+                                .as_deref()
+                                .unwrap_or(report_text(language, "未知格式", "unknown format"))
+                                .to_string(),
+                        ];
+                        if let Some(video) = &metadata.video {
+                            parts.push(format!(
+                                "{} × {}",
+                                video.width.unwrap_or_default(),
+                                video.height.unwrap_or_default()
+                            ));
+                            if let Some(codec) = video
+                                .codec_long_name
+                                .as_deref()
+                                .or(video.codec.as_deref())
+                            {
+                                parts.push(codec.to_string());
+                            }
+                        }
+                        parts.join(" · ")
+                    } else {
+                        format!(
+                            "{} · {} · {} {} · {} {}",
+                            report_text(
+                                language,
+                                match metadata.kind.as_str() {
+                                    "video" => "视频",
+                                    "audio" => "音频",
+                                    _ => "图像",
+                                },
+                                match metadata.kind.as_str() {
+                                    "video" => "video",
+                                    "audio" => "audio",
+                                    _ => "image",
+                                },
+                            ),
+                            metadata.format_name.as_deref().unwrap_or(report_text(
+                                language,
+                                "未知格式",
+                                "unknown format",
+                            )),
+                            report_text(language, "时长", "duration"),
+                            metadata
+                                .duration_seconds
+                                .map(format_media_duration)
+                                .unwrap_or_else(|| {
+                                    report_text(language, "未知", "unknown").into()
+                                }),
+                            report_text(language, "码率", "bitrate"),
+                            metadata.bit_rate.map(format_bitrate).unwrap_or_else(|| {
+                                report_text(language, "未知", "unknown").into()
+                            })
+                        )
+                    },
                     &media_summary(metadata, language),
                     &display_path(&file.source_path),
                     thumbnails,
@@ -2747,6 +2810,7 @@ fn render_xlsx(
                 metadata
                     .video
                     .as_ref()
+                    .filter(|_| metadata.kind != "image")
                     .and_then(|video| video.frame_rate)
                     .map(|value| format!("{value:.3}"))
                     .unwrap_or_default(),
@@ -2929,8 +2993,10 @@ fn media_summary(metadata: &MediaInfo, language: ReportLanguage) -> String {
         "audio" => report_text(language, "音频", "Audio").to_string(),
         _ => report_text(language, "图像", "Image").to_string(),
     }];
-    if let Some(duration) = metadata.duration_seconds {
-        parts.push(format_media_duration(duration));
+    if metadata.kind != "image" {
+        if let Some(duration) = metadata.duration_seconds {
+            parts.push(format_media_duration(duration));
+        }
     }
     if let Some(video) = &metadata.video {
         parts.push(format!(
@@ -2940,6 +3006,11 @@ fn media_summary(metadata: &MediaInfo, language: ReportLanguage) -> String {
         ));
         if let Some(codec) = &video.codec {
             parts.push(codec.clone());
+        }
+        if metadata.kind == "image" {
+            if let Some(pixel_format) = &video.pixel_format {
+                parts.push(pixel_format.clone());
+            }
         }
     }
     if let Some(audio) = &metadata.audio {

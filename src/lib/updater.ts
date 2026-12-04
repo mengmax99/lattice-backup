@@ -32,6 +32,32 @@ export interface UpdateUiState {
   lastCheckedAt?: string;
 }
 
+export function localizeUpdateNotes(
+  notes: string | undefined,
+  language: UiLanguage
+): string | undefined {
+  if (!notes) return notes;
+  const zhMatch = notes.search(/^##\s+中文\s*$/m);
+  const enMatch = notes.search(/^##\s+English\s*$/m);
+  if (zhMatch < 0 && enMatch < 0) return notes;
+  const zhBody =
+    zhMatch >= 0
+      ? notes
+          .slice(zhMatch)
+          .replace(/^##\s+中文\s*$/m, "")
+          .split(/^##\s+English\s*$/m)[0]
+          .trim()
+      : undefined;
+  const enBody =
+    enMatch >= 0
+      ? notes.slice(enMatch).replace(/^##\s+English\s*$/m, "").trim()
+      : undefined;
+  if (language === "zh-CN") {
+    return zhBody || enBody || notes;
+  }
+  return enBody || zhBody || notes;
+}
+
 interface UseUpdaterOptions {
   autoCheck: boolean;
   busy: boolean;
@@ -138,6 +164,11 @@ export function useUpdater({
           lastCheckedAt: checkedAt,
           error: undefined
         }));
+        if (manual) {
+          notifyRef.current(
+            translateMessage(languageRef.current, "updateUpToDate")
+          );
+        }
       }
     } catch (error) {
       if (isMissingUpdateConfiguration(error)) {

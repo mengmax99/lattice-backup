@@ -45,6 +45,7 @@
         "center": true,
         "resizable": true,
         "fullscreen": false,
+        "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-renderer-backgrounding",
         "backgroundColor": "#091312"
       }
     ],

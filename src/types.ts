@@ -189,6 +189,12 @@ export interface BackupProgress {
   message: string;
 }
 
+export interface JobProgressSnapshot {
+  scan: ScanProgress | null;
+  backup: BackupProgress | null;
+  backupPaused: boolean;
+}
+
 export interface JobSettings {
   includeHidden: boolean;
   skipEmpty: boolean;

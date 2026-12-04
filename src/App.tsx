@@ -77,13 +77,14 @@ import {
   formatSpeed,
   shortPath
 } from "./lib/format";
-import { useUpdater, type UpdateUiState } from "./lib/updater";
+import { localizeUpdateNotes, useUpdater, type UpdateUiState } from "./lib/updater";
 import type {
   BackupProgress,
   BackupSummary,
   BackupTaskTemplate,
   DestinationProfile,
   HashAlgorithm,
+  JobProgressSnapshot,
   JobSettings,
   Page,
   RemoteConnectionInfo,
@@ -350,6 +351,7 @@ export default function App() {
   const [backupProgress, setBackupProgress] = useState<BackupProgress | null>(null);
   const [scanning, setScanning] = useState(false);
   const [backingUp, setBackingUp] = useState(false);
+  const [backupPaused, setBackupPaused] = useState(false);
   const [historyItems, setHistoryItems] = useState<BackupSummary[]>(() =>
     loadStored<BackupSummary[]>("lattice.history", []).map(normalizeBackupSummary)
   );
@@ -502,6 +504,35 @@ export default function App() {
       unlisteners.forEach((unlisten) => unlisten());
     };
   }, []);
+
+  useEffect(() => {
+    if (!scanning && !backingUp) return;
+    let active = true;
+    const sync = () => {
+      void invoke<JobProgressSnapshot>("get_job_progress")
+        .then((snapshot) => {
+          if (!active) return;
+          if (snapshot.scan) setScanProgress(snapshot.scan);
+          if (snapshot.backup) setBackupProgress(snapshot.backup);
+          setBackupPaused(snapshot.backupPaused);
+        })
+        .catch(() => undefined);
+    };
+    sync();
+    const timer = window.setInterval(sync, 1000);
+    const onFocus = () => sync();
+    const onVisibility = () => {
+      if (!document.hidden) sync();
+    };
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [scanning, backingUp]);
 
   const latestRun = historyItems[0] ?? null;
   const warningCount = scanResult?.warningCount ?? 0;
@@ -703,6 +734,7 @@ export default function App() {
       return;
     }
     setBackingUp(true);
+    setBackupPaused(false);
     setBackupResult(null);
     setBackupProgress({
       phase: "preparing",
@@ -757,6 +789,7 @@ export default function App() {
       setBackupProgress(null);
     } finally {
       setBackingUp(false);
+      setBackupPaused(false);
     }
   }
 
@@ -764,6 +797,28 @@ export default function App() {
     if (!scanResult) return;
     try {
       await invoke("cancel_job", { sessionId: scanResult.sessionId });
+    } catch (error) {
+      setToast({ message: String(error), kind: "error" });
+    }
+  }
+
+  async function cancelScan() {
+    try {
+      await invoke("cancel_scan");
+    } catch (error) {
+      setToast({ message: String(error), kind: "error" });
+    }
+  }
+
+  async function toggleBackupPause() {
+    if (!scanResult) return;
+    const next = !backupPaused;
+    try {
+      await invoke("set_job_paused", {
+        sessionId: scanResult.sessionId,
+        paused: next
+      });
+      setBackupPaused(next);
     } catch (error) {
       setToast({ message: String(error), kind: "error" });
     }
@@ -1070,6 +1125,9 @@ export default function App() {
               onScan={handleScan}
               onBackup={handleBackup}
               onCancel={cancelBackup}
+              onCancelScan={cancelScan}
+              backupPaused={backupPaused}
+              onTogglePause={() => void toggleBackupPause()}
               onReset={resetWorkspace}
               onOpenReport={openReport}
               onNetwork={() => setNetworkDialogOpen(true)}
@@ -1636,6 +1694,9 @@ function BackupWorkspace({
   onScan,
   onBackup,
   onCancel,
+  onCancelScan,
+  backupPaused,
+  onTogglePause,
   onReset,
   onOpenReport,
   onNetwork,
@@ -1662,6 +1723,9 @@ function BackupWorkspace({
   onScan: () => void;
   onBackup: () => void;
   onCancel: () => void;
+  onCancelScan: () => void;
+  backupPaused: boolean;
+  onTogglePause: () => void;
   onReset: () => void;
   onOpenReport: (path: string) => void;
   onNetwork: () => void;
@@ -2091,6 +2155,7 @@ function BackupWorkspace({
           }
           speed={scanSpeedBps !== null ? formatSpeed(scanSpeedBps, language) : undefined}
           eta={scanEtaMs !== null ? formatDuration(scanEtaMs, language) : undefined}
+          onCancel={onCancelScan}
         />
       )}
 
@@ -2193,6 +2258,8 @@ function BackupWorkspace({
           speed={formatSpeed(backupProgress.speedBytesPerSecond, language)}
           eta={liveEtaMs !== null ? formatDuration(liveEtaMs, language) : undefined}
           target={backupProgress.activeTarget || undefined}
+          paused={backupPaused}
+          onTogglePause={onTogglePause}
           onCancel={onCancel}
         />
       )}
@@ -2269,6 +2336,8 @@ function RunProgress({
   speed,
   eta,
   target,
+  paused,
+  onTogglePause,
   onCancel
 }: {
   kind: "scan" | "backup";
@@ -2281,6 +2350,8 @@ function RunProgress({
   speed?: string;
   eta?: string;
   target?: string;
+  paused?: boolean;
+  onTogglePause?: () => void;
   onCancel?: () => void;
 }) {
   const language = useUiLanguage();
@@ -2335,11 +2406,21 @@ function RunProgress({
             <strong dir="ltr">{basename(target)}</strong>
           </div>
         )}
-        {onCancel && (
-          <button className="cancel-button" onClick={onCancel}>
-            <CircleStop size={15} /> 取消
-          </button>
-        )}
+        <div className="run-actions">
+          {onTogglePause && (
+            <button className="pause-button" onClick={onTogglePause}>
+              {paused ? <Play size={15} /> : <Pause size={15} />}
+              {paused
+                ? translateUiText("继续", language)
+                : translateUiText("暂停", language)}
+            </button>
+          )}
+          {onCancel && (
+            <button className="cancel-button" onClick={onCancel}>
+              <CircleStop size={15} /> 取消
+            </button>
+          )}
+        </div>
       </div>
     </section>
   );
@@ -4526,7 +4607,7 @@ function SettingsView({
         {updateState.notes && (
           <div className="update-notes">
             <strong>{updateState.version}</strong>
-            <p>{updateState.notes}</p>
+            <p>{localizeUpdateNotes(updateState.notes, language)}</p>
           </div>
         )}
         {updateState.phase === "downloading" && (

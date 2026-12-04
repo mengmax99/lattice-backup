@@ -178,6 +178,14 @@ pub struct BackupProgress {
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct JobProgressSnapshot {
+    pub scan: Option<ScanProgress>,
+    pub backup: Option<BackupProgress>,
+    pub backup_paused: bool,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct FileTargetResult {
     pub target_root: String,
     pub target_path: String,

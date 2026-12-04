@@ -1941,8 +1941,25 @@ code {
   color: var(--mint-dark);
 }
 
-.run-meta .cancel-button {
+.run-actions {
+  display: flex;
+  gap: 8px;
   margin-left: auto;
+}
+
+.pause-button {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  padding: 4px 9px;
+  color: #1c735c;
+  font-size: 10px;
+  background: #e9f7f1;
+  border-radius: 6px;
+}
+
+.pause-button:hover {
+  background: #dff3ec;
 }
 
 .cancel-button {
@@ -5288,6 +5305,11 @@ html[data-theme="terminal"] .run-metric strong {
 html[data-theme="terminal"] .run-percent {
   color: #b4ffc9;
   font-size: 26px;
+}
+
+html[data-theme="terminal"] .pause-button {
+  color: #9dffb8;
+  background: rgba(42, 255, 101, 0.08);
 }
 
 html[data-theme="terminal"] .update-settings-card,

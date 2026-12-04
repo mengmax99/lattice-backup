@@ -5,7 +5,7 @@ use crate::models::{
     FileTargetResult, ReportDocument, ReportLanguage, ScanManifest, ScanSummary,
 };
 use crate::report;
-use crate::scanner::hash_file_with;
+use crate::scanner::hash_file_with_pause;
 use crate::snapshots;
 use crate::system::{inspect_path, paths_overlap};
 use fs2::available_space;
@@ -170,6 +170,7 @@ pub fn run_backup(
     request: &BackupRequest,
     cancel: Arc<AtomicBool>,
     emit: Arc<dyn Fn(BackupProgress) + Send + Sync>,
+    pause: Arc<AtomicBool>,
 ) -> Result<BackupSummary, String> {
     if request.targets.is_empty() {
         return Err("请至少添加一个目标目录".into());
@@ -240,6 +241,7 @@ pub fn run_backup(
             let folder_ref = &folder_name;
             let tracker_ref = Arc::clone(&tracker);
             let cancel_ref = Arc::clone(&cancel);
+            let pause_ref = Arc::clone(&pause);
             let outcomes_ref = &outcomes;
             let fatal_ref = &fatal_errors;
             let summaries_ref = &summaries;
@@ -252,6 +254,7 @@ pub fn run_backup(
                     report_id_ref,
                     request,
                     &cancel_ref,
+                    &pause_ref,
                     &tracker_ref,
                     outcomes_ref,
                     hash_algorithm,
@@ -374,6 +377,7 @@ fn run_destination(
     report_id: &str,
     request: &BackupRequest,
     cancel: &AtomicBool,
+    pause: &AtomicBool,
     tracker: &Arc<ProgressTracker>,
     outcomes: &Mutex<Vec<FileOutcome>>,
     hash_algorithm: crate::models::HashAlgorithm,
@@ -459,6 +463,7 @@ fn run_destination(
                     previous_file,
                     request,
                     cancel,
+                    pause,
                     &tracker_worker,
                     profile.recommended_buffer_bytes,
                     &counters_worker,
@@ -636,6 +641,7 @@ fn process_destination_file(
     previous_file: Option<&PreviousFile>,
     request: &BackupRequest,
     cancel: &AtomicBool,
+    pause: &AtomicBool,
     tracker: &ProgressTracker,
     buffer_bytes: u64,
     counters: &Mutex<DestinationCounters>,
@@ -657,6 +663,7 @@ fn process_destination_file(
                 target_path,
                 request,
                 cancel,
+                pause,
                 tracker,
                 buffer_bytes,
                 counters,
@@ -695,6 +702,7 @@ fn process_destination_file(
                 previous_file,
                 request,
                 cancel,
+                pause,
                 tracker,
                 buffer_bytes,
                 counters,
@@ -770,6 +778,7 @@ fn reuse_unchanged_file(
     previous_file: Option<&PreviousFile>,
     request: &BackupRequest,
     cancel: &AtomicBool,
+    pause: &AtomicBool,
     tracker: &ProgressTracker,
     buffer_bytes: u64,
     counters: &Mutex<DestinationCounters>,
@@ -786,7 +795,7 @@ fn reuse_unchanged_file(
             .len();
         if size == file.size {
             if request.verify_after_copy {
-                let hash = hash_file_with(target_path, hash_algorithm, Some(cancel))?;
+                let hash = hash_file_with_pause(target_path, hash_algorithm, Some(cancel), Some(pause))?;
                 if hash == file.hash {
                     tracker.add_verified(file.size);
                     let mut values = counters.lock().expect("destination counters lock");
@@ -833,6 +842,7 @@ fn reuse_unchanged_file(
             target_path,
             request,
             cancel,
+            pause,
             tracker,
             buffer_bytes,
             counters,
@@ -862,6 +872,7 @@ fn reuse_unchanged_file(
         target_path,
         request,
         cancel,
+        pause,
         tracker,
         buffer_bytes,
         counters,
@@ -910,6 +921,7 @@ fn copy_one_file(
     target_path: &Path,
     request: &BackupRequest,
     cancel: &AtomicBool,
+    pause: &AtomicBool,
     tracker: &ProgressTracker,
     buffer_bytes: u64,
     counters: &Mutex<DestinationCounters>,
@@ -926,7 +938,7 @@ fn copy_one_file(
             .len();
         if destination_size == file.size {
             if request.verify_after_copy {
-                let destination_hash = hash_file_with(target_path, hash_algorithm, Some(cancel))?;
+                let destination_hash = hash_file_with_pause(target_path, hash_algorithm, Some(cancel), Some(pause))?;
                 if destination_hash == file.hash {
                     tracker.add_verified(file.size);
                     let mut values = counters.lock().expect("destination counters lock");
@@ -963,6 +975,7 @@ fn copy_one_file(
     let mut recovered_bytes = 0_u64;
 
     for attempt in 0..4 {
+        wait_while_paused(pause, cancel)?;
         if cancel.load(Ordering::Relaxed) {
             return Err("备份已取消".into());
         }
@@ -990,11 +1003,12 @@ fn copy_one_file(
             &temporary_path,
             buffer_bytes,
             cancel,
+            pause,
             tracker,
         ) {
             Ok(()) => {
                 let destination_hash = if request.verify_after_copy {
-                    match hash_file_with(&temporary_path, hash_algorithm, Some(cancel)) {
+                    match hash_file_with_pause(&temporary_path, hash_algorithm, Some(cancel), Some(pause)) {
                         Ok(hash) if hash == file.hash => {
                             tracker.add_verified(file.size);
                             Some(hash)
@@ -1077,11 +1091,25 @@ fn copy_one_file(
     ))
 }
 
+fn wait_while_paused(pause: &AtomicBool, cancel: &AtomicBool) -> Result<(), String> {
+    while pause.load(Ordering::Relaxed) {
+        if cancel.load(Ordering::Relaxed) {
+            return Err("备份已取消".into());
+        }
+        std::thread::sleep(Duration::from_millis(150));
+    }
+    if cancel.load(Ordering::Relaxed) {
+        return Err("备份已取消".into());
+    }
+    Ok(())
+}
+
 fn copy_stream(
     source: &Path,
     destination: &Path,
     buffer_bytes: u64,
     cancel: &AtomicBool,
+    pause: &AtomicBool,
     tracker: &ProgressTracker,
 ) -> Result<(), String> {
     let input =
@@ -1104,6 +1132,7 @@ fn copy_stream(
     let mut bytes_since_sync = 0_u64;
     const SYNC_INTERVAL: u64 = 256 * 1024 * 1024;
     loop {
+        wait_while_paused(pause, cancel)?;
         if cancel.load(Ordering::Relaxed) {
             return Err("备份已取消".into());
         }
@@ -1248,6 +1277,7 @@ mod tests {
             &request,
             Arc::new(AtomicBool::new(false)),
             Arc::new(|_| {}),
+            Arc::new(AtomicBool::new(false)),
         )
         .unwrap();
 
@@ -1356,6 +1386,7 @@ mod tests {
             &request,
             Arc::new(AtomicBool::new(false)),
             Arc::new(|_| {}),
+            Arc::new(AtomicBool::new(false)),
         )
         .unwrap();
         let artifact = &summary.artifacts[0];
@@ -1513,6 +1544,7 @@ mod tests {
             &request,
             Arc::new(AtomicBool::new(false)),
             emit,
+            Arc::new(AtomicBool::new(false)),
         )
         .unwrap();
         let backup_elapsed = backup_started.elapsed();
@@ -1606,6 +1638,7 @@ mod tests {
             &target,
             &request,
             &AtomicBool::new(false),
+            &AtomicBool::new(false),
             &tracker,
             1024 * 1024,
             &counters,
@@ -1662,6 +1695,7 @@ mod tests {
             &record,
             &target,
             &request,
+            &AtomicBool::new(false),
             &AtomicBool::new(false),
             &tracker,
             1024 * 1024,
@@ -1721,6 +1755,7 @@ mod tests {
             &first_request,
             Arc::new(AtomicBool::new(false)),
             Arc::new(|_| {}),
+            Arc::new(AtomicBool::new(false)),
         )
         .unwrap();
         assert_eq!(first.destinations[0].added_files, 3);
@@ -1751,6 +1786,7 @@ mod tests {
             &second_request,
             Arc::new(AtomicBool::new(false)),
             Arc::new(|_| {}),
+            Arc::new(AtomicBool::new(false)),
         )
         .unwrap();
         let destination = &second.destinations[0];
@@ -1832,6 +1868,7 @@ mod tests {
                 &request,
                 Arc::new(AtomicBool::new(false)),
                 Arc::new(|_| {}),
+                Arc::new(AtomicBool::new(false)),
             )
             .unwrap()
         };
@@ -1924,6 +1961,7 @@ mod tests {
             &target,
             Some(&previous),
             &request,
+            &AtomicBool::new(false),
             &AtomicBool::new(false),
             &tracker,
             1024 * 1024,
