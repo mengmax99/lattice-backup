@@ -2,9 +2,9 @@
 
 **本地优先、可验证、可审计的多目标文件备份工具。**
 
-作者：[Max-Zzz](https://github.com/mengmax99)
+作者 / Author：[Max-Zzz](https://github.com/mengmax99)
 
-**语言：** 简体中文 · [English](README.en.md) · [Français](README.fr.md) · [Русский](README.ru.md) · [한국어](README.ko.md) · [العربية](README.ar.md)
+**语言 / Languages：** 简体中文 · [English](README.en.md) · [Français](README.fr.md) · [Русский](README.ru.md) · [한국어](README.ko.md) · [العربية](README.ar.md)
 
 ![Version](https://img.shields.io/badge/version-0.8.6-0b9073)
 ![Status](https://img.shields.io/badge/status-active%20development-e05d7b)

@@ -64,10 +64,13 @@ if (!fs.existsSync(nsisDirectory)) {
 }
 const installers = fs
   .readdirSync(nsisDirectory)
-  .filter((name) => name.endsWith("-setup.exe"));
+  .filter(
+    (name) =>
+      name.endsWith("-setup.exe") && name.includes(`_${version}_`)
+  );
 if (installers.length !== 1) {
   console.error(
-    `Expected exactly one NSIS installer in ${nsisDirectory}, found ${installers.length}.`
+    `Expected exactly one NSIS installer for version ${version} in ${nsisDirectory}, found ${installers.length}.`
   );
   process.exit(2);
 }

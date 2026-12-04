@@ -12,6 +12,9 @@
 - `CHANGELOG.md`
 - `docs/releases/vX.Y.Z.md`
 
+此外必须同步更新 README：版本徽章、Releases/升级与自动更新说明、功能现状，
+确保仓库主页始终反映最新版本。
+
 ## 2. 编写发布说明
 
 每个版本在 `docs/releases/vX.Y.Z.md` 中编写面向用户的说明，建议包含：
