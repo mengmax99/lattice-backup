@@ -463,19 +463,38 @@ pub fn hash_file_with(
     algorithm: HashAlgorithm,
     cancel: Option<&AtomicBool>,
 ) -> Result<String, String> {
+    hash_file_with_pause(path, algorithm, cancel, None)
+}
+
+pub fn hash_file_with_pause(
+    path: &Path,
+    algorithm: HashAlgorithm,
+    cancel: Option<&AtomicBool>,
+    pause: Option<&AtomicBool>,
+) -> Result<String, String> {
     match algorithm {
-        HashAlgorithm::Md5 => digest_file::<Md5>(path, cancel),
-        HashAlgorithm::Sha1 => digest_file::<Sha1>(path, cancel),
-        HashAlgorithm::Sha256 => digest_file::<Sha256>(path, cancel),
+        HashAlgorithm::Md5 => digest_file::<Md5>(path, cancel, pause),
+        HashAlgorithm::Sha1 => digest_file::<Sha1>(path, cancel, pause),
+        HashAlgorithm::Sha256 => digest_file::<Sha256>(path, cancel, pause),
     }
 }
 
-fn digest_file<D: Digest>(path: &Path, cancel: Option<&AtomicBool>) -> Result<String, String> {
+fn digest_file<D: Digest>(
+    path: &Path,
+    cancel: Option<&AtomicBool>,
+    pause: Option<&AtomicBool>,
+) -> Result<String, String> {
     let file = File::open(path).map_err(|error| error.to_string())?;
     let mut reader = BufReader::with_capacity(HASH_BUFFER_SIZE, file);
     let mut hasher = D::new();
     let mut buffer = vec![0_u8; HASH_BUFFER_SIZE];
     loop {
+        while pause.is_some_and(|flag| flag.load(Ordering::Relaxed)) {
+            if cancel.is_some_and(|flag| flag.load(Ordering::Relaxed)) {
+                return Err("操作已取消".into());
+            }
+            std::thread::sleep(std::time::Duration::from_millis(150));
+        }
         if cancel.is_some_and(|flag| flag.load(Ordering::Relaxed)) {
             return Err("操作已取消".into());
         }
