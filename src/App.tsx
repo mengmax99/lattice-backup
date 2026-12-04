@@ -1459,7 +1459,7 @@ function Sidebar({
         ) : (
           <div className="last-run">尚未创建备份任务</div>
         )}
-        <div className="version">Lattice 0.8.6 · 开发预览</div>
+        <div className="version">Lattice 0.8.7 · 开发预览</div>
       </div>
     </aside>
   );

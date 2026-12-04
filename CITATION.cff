@@ -4,7 +4,7 @@ title: Lattice Backup
 abstract: "Local-first backup with deduplication, integrity verification, incremental snapshots, native remote transfer, and multilingual reports."
 authors:
   - name: Max-Zzz
-version: 0.8.6
+version: 0.8.7
 date-released: 2026-12-04
 license: AGPL-3.0-or-later
 type: software
