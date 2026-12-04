@@ -1,0 +1,77 @@
+# 发布流程
+
+本文档描述发布新版本的完整流程，包括 Release 说明、自动更新清单和资产上传。
+
+## 1. 版本号
+
+一次发布需要同步更新以下位置（`npm run check:version` 会校验）：
+
+- `package.json` 的 `version`
+- `src-tauri/tauri.conf.json` 的 `version`
+- `src-tauri/Cargo.toml` 的 `version`
+- `CHANGELOG.md`
+- `docs/releases/vX.Y.Z.md`
+
+## 2. 编写发布说明
+
+每个版本在 `docs/releases/vX.Y.Z.md` 中编写面向用户的说明，建议包含：
+
+- 新增功能
+- 修复的问题
+- 兼容性变化与已知限制
+
+整理变更时可以借助：
+
+```bash
+git log --oneline v0.8.5..HEAD
+gh pr list --state merged --search "merged:>=2026-12-01"
+```
+
+推送 `v*` 标签后，`Release draft` 工作流会自动创建草稿 Release：存在
+`docs/releases/vX.Y.Z.md` 时使用该文件作为说明，否则使用 GitHub 自动生成的
+变更摘要（分类规则见 `.github/release.yml`）。发布前请检查并修订草稿说明。
+
+## 3. 构建与签名
+
+带自动更新的发布包必须先配置签名密钥（私钥必须放在仓库外）：
+
+```powershell
+$env:LATTICE_UPDATE_ENDPOINT="https://github.com/mengmax99/lattice-backup/releases/latest/download/latest.json"
+$env:LATTICE_UPDATER_PUBLIC_KEY="<公钥>"
+$env:TAURI_SIGNING_PRIVATE_KEY_PATH="D:\secure\lattice-updater.key"
+$env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD="<私钥密码>"
+.\scripts\build.ps1
+```
+
+## 4. 生成更新清单
+
+构建完成后安装包旁边会生成 `.sig` 签名文件：
+
+```bash
+npm run prepare:latest-json -- \
+  --endpoint "https://github.com/mengmax99/lattice-backup/releases/latest/download/latest.json" \
+  --notes-file docs/releases/vX.Y.Z.md
+```
+
+## 5. 打标签与发布
+
+```bash
+git tag -a vX.Y.Z -m "Lattice Backup X.Y.Z"
+git push origin vX.Y.Z
+```
+
+标签推送后会自动创建草稿 Release。确认说明无误后上传资产并发布：
+
+```bash
+gh release upload vX.Y.Z \
+  "src-tauri/target/release/bundle/nsis/Lattice Backup_X.Y.Z_x64-setup.exe" \
+  "src-tauri/target/release/bundle/nsis/Lattice Backup_X.Y.Z_x64-setup.exe.sig" \
+  "src-tauri/target/release/bundle/latest.json"
+gh release edit vX.Y.Z --draft=false --notes-file docs/releases/vX.Y.Z.md
+```
+
+## 6. 自动更新的限制
+
+0.8.5 及更早版本没有配置更新端点和签名公钥，无法自动检查更新。用户需要手动
+安装一次带更新配置的版本（计划为 0.8.6），此后才会收到自动更新提示。更新
+清单必须通过 HTTPS 提供，且安装包必须带有签名文件。
