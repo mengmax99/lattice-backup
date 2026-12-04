@@ -1293,7 +1293,7 @@ mod tests {
         fs::create_dir_all(&source).unwrap();
         fs::create_dir_all(&target).unwrap();
         let video = source.join("clip.mp4");
-        let status = std::process::Command::new("ffmpeg")
+        let status = std::process::Command::new(crate::media::resolve_tool("ffmpeg"))
             .args([
                 "-nostdin",
                 "-v",

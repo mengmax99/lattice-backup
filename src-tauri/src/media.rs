@@ -325,7 +325,7 @@ fn numbered_thumbnail_path(prefix: &Path, index: usize) -> PathBuf {
     PathBuf::from(format!("{}-{index:02}.jpg", prefix.display()))
 }
 
-fn resolve_tool(name: &str) -> String {
+pub(crate) fn resolve_tool(name: &str) -> String {
     let executable = if cfg!(windows) {
         format!("{name}.exe")
     } else {
@@ -455,7 +455,9 @@ fn find_tag(tags: &HashMap<String, String>, keys: &[&str]) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{extract_thumbnails, ffmpeg_tools_available, is_supported_media, probe};
+    use super::{
+        extract_thumbnails, ffmpeg_tools_available, is_supported_media, probe, resolve_tool,
+    };
     use std::path::Path;
     use std::process::Command;
 
@@ -475,7 +477,7 @@ mod tests {
         }
         let directory = tempfile::tempdir().unwrap();
         let video = directory.path().join("fixture.mp4");
-        let status = Command::new("ffmpeg")
+        let status = Command::new(resolve_tool("ffmpeg"))
             .args([
                 "-nostdin",
                 "-v",
