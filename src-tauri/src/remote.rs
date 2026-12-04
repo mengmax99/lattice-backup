@@ -1240,10 +1240,9 @@ fn sanitize_path_segment(value: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{
-        delete_remote_password, has_remote_password, run_remote_transfer, save_remote_password,
-        test_ftp_connection_blocking,
-    };
+    #[cfg(windows)]
+    use super::{delete_remote_password, has_remote_password, save_remote_password};
+    use super::{run_remote_transfer, test_ftp_connection_blocking};
     use crate::models::{HashAlgorithm, RemoteProfile, RemoteProtocol, RemoteTransferRequest};
     use libunftp::ServerBuilder;
     use russh::keys::{Algorithm, HashAlg, PrivateKey};
