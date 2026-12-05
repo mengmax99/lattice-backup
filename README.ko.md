@@ -66,7 +66,8 @@ npm run app
 
 ## 다운로드 및 업데이트
 
-- Windows 설치 프로그램(NSIS 및 MSI)과 SHA-256 체크섬은
+- Windows 설치 프로그램(NSIS 및 MSI), 각 설치 프로그램의 `.sig` 서명 파일,
+  `latest.json` 업데이트 매니페스트와 SHA-256 체크섬은
   [GitHub Releases](https://github.com/mengmax99/lattice-backup/releases)에
   게시됩니다.
 - 0.8.5 이하 버전에는 업데이트 서버 주소가 없습니다. 0.8.6 이상을 한 번 직접
