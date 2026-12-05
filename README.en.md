@@ -136,9 +136,8 @@ FFmpeg/FFprobe, bundled fonts, dependencies, authors, and licenses are credited 
 ## Sponsorship
 
 Voluntary sponsorship helps fund development and cross-platform testing. WeChat
-Pay and Alipay QR codes, the future Afdian page, and safety guidance are
-available in [SPONSOR.md](SPONSOR.md). Sponsorship does not grant a commercial
-license.
+Pay, Alipay and Afdian QR codes, plus safety guidance, are available in
+[SPONSOR.md](SPONSOR.md). Sponsorship does not grant a commercial license.
 
 ## Project growth
 

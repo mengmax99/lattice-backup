@@ -109,9 +109,9 @@ npm run app
 
 ## 후원
 
-자발적 후원은 개발과 크로스 플랫폼 테스트를 지원합니다. WeChat Pay와 Alipay
-QR 코드, 향후 Afdian 페이지 및 보안 안내는 [SPONSOR.md](SPONSOR.md)에서 확인할
-수 있습니다. 후원은 상용 라이선스를 의미하지 않습니다.
+자발적 후원은 개발과 크로스 플랫폼 테스트를 지원합니다. WeChat Pay, Alipay,
+Afdian QR 코드와 보안 안내는 [SPONSOR.md](SPONSOR.md)에서 확인할 수 있습니다.
+후원은 상용 라이선스를 의미하지 않습니다.
 
 데이터 처리: [PRIVACY.md](PRIVACY.md).
 

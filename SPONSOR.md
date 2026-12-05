@@ -22,10 +22,11 @@ commercial licensing: see [COMMERCIAL_LICENSE.md](COMMERCIAL_LICENSE.md).
 
 ## Afdian
 
-An official Afdian creator page will be added here after it is created. Until
-then, use the WeChat Pay or Alipay code above.
+<p align="center">
+  <img src="assets/sponsor/afdian-qr.jpg" width="330" alt="Afdian sponsorship QR code">
+</p>
 
-<!-- Add the verified Afdian creator URL here when available. -->
+Support the project on [Afdian](https://afdian.com/u/06824dcc238011ef917852540025c377).
 
 ## Sponsorship safety
 
@@ -59,10 +60,11 @@ Lattice Backup 由 **Max-Zzz** 开发和维护。赞助完全自愿，用于支�
 
 ## 爱发电
 
-爱发电创作者主页创建后会在本页面加入官方链接。在链接补充前，请使用上方微信或
-支付宝赞赏码。
+<p align="center">
+  <img src="assets/sponsor/afdian-qr.jpg" width="330" alt="爱发电赞助二维码">
+</p>
 
-<!-- 爱发电创作者主页开通后，在此加入经过核对的官方链接。 -->
+也可以通过[爱发电](https://afdian.com/u/06824dcc238011ef917852540025c377)赞助。
 
 ## 赞助安全
 
