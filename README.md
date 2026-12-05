@@ -406,12 +406,13 @@ AGPL 的效力与代码托管平台无关。无论发布在 GitHub、Gitee 还�
 赞助不代表购买商业授权或优先技术支持；商业授权仍以单独书面协议为准。
 
 <p align="center">
-  <img src="assets/sponsor/wechat-pay-qr.jpg" width="300" alt="微信支付赞助收款码">
-  <img src="assets/sponsor/alipay-qr.jpg" width="300" alt="支付宝赞助收款码">
+  <img src="assets/sponsor/wechat-pay-qr.jpg" width="280" alt="微信支付赞助收款码">
+  <img src="assets/sponsor/alipay-qr.jpg" width="280" alt="支付宝赞助收款码">
+  <img src="assets/sponsor/afdian-qr.jpg" width="280" alt="爱发电赞助二维码">
 </p>
 
-爱发电创作者主页开通后会加入官方赞助链接。完整说明及收款安全提示见
-[`SPONSOR.md`](SPONSOR.md)。
+也可以通过[爱发电](https://afdian.com/u/06824dcc238011ef917852540025c377)赞助。
+完整说明、各平台二维码与收款安全提示见 [`SPONSOR.md`](SPONSOR.md)。
 
 发布二进制包时仍需附带：
 

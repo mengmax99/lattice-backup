@@ -120,8 +120,8 @@ Tauri, React, Rust et d'autres projets open source. Les auteurs et licences de
 ## Soutien
 
 Le soutien volontaire finance le développement et les tests multiplateformes. Les
-QR codes WeChat Pay et Alipay, la future page Afdian et les consignes de sécurité
-sont dans [SPONSOR.md](SPONSOR.md). Un soutien ne constitue pas une licence
+QR codes WeChat Pay, Alipay et Afdian, ainsi que les consignes de sécurité, sont
+dans [SPONSOR.md](SPONSOR.md). Un soutien ne constitue pas une licence
 commerciale.
 
 Confidentialité des données : [PRIVACY.md](PRIVACY.md).
