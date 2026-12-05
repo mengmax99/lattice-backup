@@ -69,8 +69,9 @@ Les scripts de publication se trouvent dans `scripts/`. Consultez
 
 ## Téléchargement et mises à jour
 
-- Les installateurs Windows (NSIS et MSI) et les sommes de contrôle SHA-256 sont
-  publiés dans les
+- Les installateurs Windows (NSIS et MSI), leurs fichiers de signature `.sig`,
+  le manifeste de mise à jour `latest.json` et les sommes de contrôle SHA-256
+  sont publiés dans les
   [GitHub Releases](https://github.com/mengmax99/lattice-backup/releases).
 - Les versions 0.8.5 et antérieures ne disposent pas de point de terminaison de
   mise à jour. Installez une fois la version 0.8.6 ou ultérieure manuellement ;

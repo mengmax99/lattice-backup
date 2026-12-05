@@ -196,6 +196,9 @@ macOS 替换应用和 Linux 包升级时，只要继续使用应用标识 `com.l
 [docs/UPGRADING.md](docs/UPGRADING.md)。不要在卸载时勾选删除应用数据，除非确定
 不再需要本地任务模板和历史。
 
+0.8.5 及更早的版本没有内置更新端点，需要手动安装一次 0.8.6 或更新版本；
+之后的版本可以直接在应用内更新。
+
 带 Updater 配置的正式发布版会每天最多自动检查一次新版本。下载和安装始终需要
 用户确认；扫描、备份或上传期间不会安装更新。开发构建未配置更新服务器时会显示
 “尚未配置更新服务器”。发布配置见 [docs/UPDATES.md](docs/UPDATES.md)。
@@ -248,9 +251,11 @@ $env:LATTICE_STRESS_SKIP_REHASH = "1"
 
 [GitHub Releases](https://github.com/mengmax99/lattice-backup/releases) 提供：
 
-- NSIS 安装程序。
-- MSI 安装程序。
-- `checksums.txt`（上述安装包的 SHA-256 校验值）。
+- NSIS 安装程序（`.exe`）。
+- MSI 安装程序（`.msi`），按 `zh-CN` 和 `en-US` 两种安装向导语言各生成一个。
+- 每个安装包各自的 `.sig` 签名文件；应用内更新在下载和安装前用它校验来源。
+- `latest.json`：自动更新清单，记录最新版本号、双语更新说明和安装包下载地址。
+- `checksums.txt`：上述安装包的 SHA-256 校验值。
 
 当前开发版要求 Windows 10/11 x64。
 
@@ -334,12 +339,14 @@ cargo test --manifest-path src-tauri/Cargo.toml
 
 ## 路线图
 
-- 扩充三平台发布构建、签名和自动更新。
+- Windows 安装包的 Authenticode 代码签名。
 - 原生远程客户端的 SSH 私钥认证和并发流调优。
 - 官方网盘 OAuth 接入。
 - 跨任务增量索引缓存。
-- 签名安装包、自动更新和发布校验值。
 - 更强的特殊文件元数据处理。
+
+当前开发与测试资源集中在 Windows 发布版。macOS 与 Linux 的发布构建、Developer ID
+签名和公证暂不安排。
 
 ## 参与贡献
 

@@ -87,7 +87,8 @@ Build release packages with `scripts/build.ps1`, `scripts/build-macos.sh`, or
 
 ## Releases and updates
 
-- Windows installers (NSIS and MSI) and SHA-256 checksums are published on
+- Windows installers (NSIS and MSI), their `.sig` signature files, the
+  `latest.json` update manifest, and SHA-256 checksums are published on
   [GitHub Releases](https://github.com/mengmax99/lattice-backup/releases).
 - 0.8.5 and earlier do not include an update endpoint. Install 0.8.6 or later
   once manually; later versions can update from inside the application.

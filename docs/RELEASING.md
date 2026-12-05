@@ -69,12 +69,21 @@ git push origin vX.Y.Z
 标签推送后会自动创建草稿 Release。确认说明无误后上传资产并发布：
 
 ```bash
+# 两个 MSI 来自 bundle.windows.wix.language 的 ["zh-CN", "en-US"]
 gh release upload vX.Y.Z \
   "src-tauri/target/release/bundle/nsis/Lattice Backup_X.Y.Z_x64-setup.exe" \
   "src-tauri/target/release/bundle/nsis/Lattice Backup_X.Y.Z_x64-setup.exe.sig" \
+  "src-tauri/target/release/bundle/msi/Lattice Backup_X.Y.Z_x64_zh-CN.msi" \
+  "src-tauri/target/release/bundle/msi/Lattice Backup_X.Y.Z_x64_zh-CN.msi.sig" \
+  "src-tauri/target/release/bundle/msi/Lattice Backup_X.Y.Z_x64_en-US.msi" \
+  "src-tauri/target/release/bundle/msi/Lattice Backup_X.Y.Z_x64_en-US.msi.sig" \
   "src-tauri/target/release/bundle/latest.json"
 gh release edit vX.Y.Z --draft=false --notes-file docs/releases/vX.Y.Z.md
 ```
+
+`checksums.txt` 必须覆盖本次上传的**全部**安装包，包括两个 MSI 和它们各自的
+`.sig`；漏掉任何一个都会让用户无法校验下载内容。自动更新只读取 NSIS 安装包和
+`latest.json`，MSI 仅供手动安装与企业批量部署。
 
 ## 6. 自动更新的限制
 
