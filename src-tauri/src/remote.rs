@@ -5,6 +5,7 @@ use crate::models::{
     RemoteTransferProgress, RemoteTransferRequest, RemoteTransferSummary,
 };
 use crate::scanner::hash_file_with;
+use crate::sync_ext::MutexRecover;
 use keyring::Entry;
 use russh::client::{self, Handle};
 use russh::keys::HashAlg;
@@ -67,8 +68,8 @@ impl RemoteProgressTracker {
     }
 
     fn set_current(&self, local: &str, remote: &str, phase: &str) {
-        *self.current_file.lock().expect("remote current file lock") = local.to_string();
-        *self.remote_path.lock().expect("remote path lock") = remote.to_string();
+        *self.current_file.lock_recover() = local.to_string();
+        *self.remote_path.lock_recover() = remote.to_string();
         self.emit(phase, "正在传输远程文件", true);
     }
 
@@ -85,7 +86,7 @@ impl RemoteProgressTracker {
     fn emit(&self, phase: &str, message: &str, force: bool) {
         let now = Instant::now();
         let should_emit = {
-            let mut last = self.last_emit.lock().expect("remote progress lock");
+            let mut last = self.last_emit.lock_recover();
             if force || now.duration_since(*last) >= Duration::from_millis(150) {
                 *last = now;
                 true
@@ -111,12 +112,8 @@ impl RemoteProgressTracker {
                 transferred as f64 * 1000.0 / elapsed_ms as f64
             },
             elapsed_ms,
-            current_file: self
-                .current_file
-                .lock()
-                .expect("remote current file lock")
-                .clone(),
-            remote_path: self.remote_path.lock().expect("remote path lock").clone(),
+            current_file: self.current_file.lock_recover().clone(),
+            remote_path: self.remote_path.lock_recover().clone(),
             message: message.into(),
         });
     }
@@ -138,10 +135,7 @@ impl client::Handler for SftpClientHandler {
             .public_key()
             .fingerprint(HashAlg::Sha256)
             .to_string();
-        *self
-            .observed_fingerprint
-            .lock()
-            .expect("host key fingerprint lock") = Some(fingerprint.clone());
+        *self.observed_fingerprint.lock_recover() = Some(fingerprint.clone());
         Ok(match self.expected_fingerprint.as_deref() {
             Some(expected) => {
                 normalized_fingerprint(expected) == normalized_fingerprint(&fingerprint)
@@ -521,7 +515,7 @@ async fn test_sftp_connection(
         sftp_mkdir_all(&session, &normalize_remote_root(&profile.remote_root)).await?;
     }
     let _ = session.close().await;
-    let host_key_fingerprint = observed.lock().expect("host key fingerprint lock").clone();
+    let host_key_fingerprint = observed.lock_recover().clone();
     Ok(RemoteConnectionInfo {
         protocol: profile.protocol.label().into(),
         security: "SSH encrypted".into(),

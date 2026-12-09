@@ -7,6 +7,7 @@ use crate::models::{
 use crate::report;
 use crate::scanner::hash_file_with_pause;
 use crate::snapshots;
+use crate::sync_ext::{into_inner_recover, MutexRecover};
 use crate::system::{inspect_path, paths_overlap};
 use fs2::available_space;
 use std::collections::{HashMap, HashSet};
@@ -59,8 +60,8 @@ impl ProgressTracker {
     }
 
     fn set_current(&self, target: &str, file: &str) {
-        *self.current_file.lock().expect("current file lock") = file.to_string();
-        *self.active_target.lock().expect("active target lock") = target.to_string();
+        *self.current_file.lock_recover() = file.to_string();
+        *self.active_target.lock_recover() = target.to_string();
     }
 
     fn add_copied(&self, bytes: u64) {
@@ -85,7 +86,7 @@ impl ProgressTracker {
     fn maybe_emit(&self, force: bool, message: &str) {
         let now = Instant::now();
         let should_emit = {
-            let mut last = self.last_emit.lock().expect("progress lock");
+            let mut last = self.last_emit.lock_recover();
             if force || now.duration_since(*last) >= Duration::from_millis(150) {
                 *last = now;
                 true
@@ -112,12 +113,8 @@ impl ProgressTracker {
             total_bytes: self.total_bytes,
             speed_bytes_per_second: speed,
             elapsed_ms,
-            current_file: self.current_file.lock().expect("current file lock").clone(),
-            active_target: self
-                .active_target
-                .lock()
-                .expect("active target lock")
-                .clone(),
+            current_file: self.current_file.lock_recover().clone(),
+            active_target: self.active_target.lock_recover().clone(),
             message: message.into(),
         });
     }
@@ -260,10 +257,9 @@ pub fn run_backup(
                     hash_algorithm,
                 );
                 match result {
-                    Ok(summary) => summaries_ref.lock().expect("summaries lock").push(summary),
+                    Ok(summary) => summaries_ref.lock_recover().push(summary),
                     Err(error) => fatal_ref
-                        .lock()
-                        .expect("fatal errors lock")
+                        .lock_recover()
                         .push(format!("{}：{error}", target.display())),
                 }
             }));
@@ -271,8 +267,7 @@ pub fn run_backup(
         for handle in handles {
             if let Err(error) = handle.join() {
                 fatal_errors
-                    .lock()
-                    .expect("fatal errors lock")
+                    .lock_recover()
                     .push(format!("目标工作线程异常退出：{error:?}"));
             }
         }
@@ -282,13 +277,13 @@ pub fn run_backup(
         return Err("备份已取消".into());
     }
     let mut warnings = context.scan_summary.warnings.clone();
-    warnings.extend(fatal_errors.into_inner().expect("fatal errors lock"));
-    let mut destination_summaries = summaries.into_inner().expect("summaries lock");
+    warnings.extend(into_inner_recover(fatal_errors));
+    let mut destination_summaries = into_inner_recover(summaries);
     destination_summaries.sort_by(|a, b| a.root.cmp(&b.root));
     for destination in &destination_summaries {
         warnings.extend(destination.warnings.iter().cloned());
     }
-    let mut file_outcomes = outcomes.into_inner().expect("outcomes lock");
+    let mut file_outcomes = into_inner_recover(outcomes);
     file_outcomes.sort_by(|a, b| a.source_path.cmp(&b.source_path));
 
     let elapsed_ms = started.elapsed().as_millis();
@@ -470,20 +465,17 @@ fn run_destination(
                     hash_algorithm,
                     target_label_ref,
                 );
-                outcomes
-                    .lock()
-                    .expect("file outcomes lock")
-                    .push(FileOutcome {
-                        source_root: file.source_root.display().to_string(),
-                        source_path: file.absolute_path.display().to_string(),
-                        relative_path: file.relative_path.display().to_string(),
-                        size: file.size,
-                        source_hash: file.hash.clone(),
-                        change_kind: change_kind.as_str().into(),
-                        reuse_method,
-                        targets: vec![target_result],
-                        media: file.media.clone(),
-                    });
+                outcomes.lock_recover().push(FileOutcome {
+                    source_root: file.source_root.display().to_string(),
+                    source_path: file.absolute_path.display().to_string(),
+                    relative_path: file.relative_path.display().to_string(),
+                    size: file.size,
+                    source_hash: file.hash.clone(),
+                    change_kind: change_kind.as_str().into(),
+                    reuse_method,
+                    targets: vec![target_result],
+                    media: file.media.clone(),
+                });
                 tracker_worker.finish_file(file.size);
             });
         }
@@ -492,10 +484,7 @@ fn run_destination(
         return Err("备份已取消".into());
     }
 
-    let mut counters = counters
-        .lock()
-        .expect("destination counters lock")
-        .clone_values();
+    let mut counters = counters.lock_recover().clone_values();
     let complete = counters.failed_files == 0 && counters.conflict_files == 0;
     let finalized =
         snapshots::finalize_workspace(&snapshot_workspace, report_id, manifest, files, complete)?;
@@ -517,33 +506,27 @@ fn run_destination(
                     continue;
                 }
                 counters.deleted_candidates += 1;
-                outcomes
-                    .lock()
-                    .expect("file outcomes lock")
-                    .push(FileOutcome {
-                        source_root: file.source_root.clone(),
-                        source_path: file.source_path.clone(),
-                        relative_path: file.backup_path.clone(),
-                        size: file.size,
-                        source_hash: file.hash.clone(),
+                outcomes.lock_recover().push(FileOutcome {
+                    source_root: file.source_root.clone(),
+                    source_path: file.source_path.clone(),
+                    relative_path: file.backup_path.clone(),
+                    size: file.size,
+                    source_hash: file.hash.clone(),
+                    change_kind: ChangeKind::DeletedCandidate.as_str().into(),
+                    reuse_method: None,
+                    targets: vec![FileTargetResult {
+                        target_root: target_label.clone(),
+                        target_path: previous_root.join(&file.backup_path).display().to_string(),
+                        status: "deletedCandidate".into(),
                         change_kind: ChangeKind::DeletedCandidate.as_str().into(),
                         reuse_method: None,
-                        targets: vec![FileTargetResult {
-                            target_root: target_label.clone(),
-                            target_path: previous_root
-                                .join(&file.backup_path)
-                                .display()
-                                .to_string(),
-                            status: "deletedCandidate".into(),
-                            change_kind: ChangeKind::DeletedCandidate.as_str().into(),
-                            reuse_method: None,
-                            verified_hash: None,
-                            error: None,
-                            attempts: 0,
-                            resumed_bytes: 0,
-                        }],
-                        media: None,
-                    });
+                        verified_hash: None,
+                        error: None,
+                        attempts: 0,
+                        resumed_bytes: 0,
+                    }],
+                    media: None,
+                });
             }
         }
     }
@@ -651,7 +634,7 @@ fn process_destination_file(
     match change_kind {
         ChangeKind::Added | ChangeKind::Modified => {
             {
-                let mut values = counters.lock().expect("destination counters lock");
+                let mut values = counters.lock_recover();
                 if change_kind == ChangeKind::Added {
                     values.added_files += 1;
                 } else {
@@ -684,10 +667,7 @@ fn process_destination_file(
                     None,
                 ),
                 Err(error) => {
-                    counters
-                        .lock()
-                        .expect("destination counters lock")
-                        .failed_files += 1;
+                    counters.lock_recover().failed_files += 1;
                     (
                         failed_target_result(target_label, target_path, change_kind, None, error),
                         None,
@@ -710,7 +690,7 @@ fn process_destination_file(
             ) {
                 Ok((status, verified_hash, attempts, resumed_bytes, method)) => {
                     if status != "conflict" {
-                        let mut values = counters.lock().expect("destination counters lock");
+                        let mut values = counters.lock_recover();
                         values.reused_files += 1;
                         match method.as_str() {
                             "hardLink" => values.hardlink_files += 1,
@@ -736,10 +716,7 @@ fn process_destination_file(
                     )
                 }
                 Err(error) => {
-                    counters
-                        .lock()
-                        .expect("destination counters lock")
-                        .failed_files += 1;
+                    counters.lock_recover().failed_files += 1;
                     (
                         failed_target_result(target_label, target_path, change_kind, None, error),
                         None,
@@ -799,7 +776,7 @@ fn reuse_unchanged_file(
                     hash_file_with_pause(target_path, hash_algorithm, Some(cancel), Some(pause))?;
                 if hash == file.hash {
                     tracker.add_verified(file.size);
-                    let mut values = counters.lock().expect("destination counters lock");
+                    let mut values = counters.lock_recover();
                     values.skipped_files += 1;
                     values.verified_files += 1;
                     return Ok((
@@ -813,7 +790,7 @@ fn reuse_unchanged_file(
                 fs::remove_file(target_path)
                     .map_err(|error| format!("无法替换校验失败的续传文件：{error}"))?;
             } else {
-                let mut values = counters.lock().expect("destination counters lock");
+                let mut values = counters.lock_recover();
                 values.skipped_files += 1;
                 return Ok((
                     "reusedResumedUnverified".into(),
@@ -903,7 +880,7 @@ fn remap_outcome_paths(
     work_root: &Path,
     final_root: &Path,
 ) {
-    let mut outcomes = outcomes.lock().expect("file outcomes lock");
+    let mut outcomes = outcomes.lock_recover();
     for outcome in outcomes.iter_mut() {
         for target in &mut outcome.targets {
             if target.target_root != target_label {
@@ -943,28 +920,22 @@ fn copy_one_file(
                     hash_file_with_pause(target_path, hash_algorithm, Some(cancel), Some(pause))?;
                 if destination_hash == file.hash {
                     tracker.add_verified(file.size);
-                    let mut values = counters.lock().expect("destination counters lock");
+                    let mut values = counters.lock_recover();
                     values.skipped_files += 1;
                     values.verified_files += 1;
                     return Ok(("verifiedExisting".into(), Some(destination_hash), 1, 0));
                 }
             } else {
-                let mut values = counters.lock().expect("destination counters lock");
+                let mut values = counters.lock_recover();
                 values.skipped_files += 1;
                 return Ok(("existingUnverified".into(), None, 1, 0));
             }
         }
-        counters
-            .lock()
-            .expect("destination counters lock")
-            .conflict_files += 1;
+        counters.lock_recover().conflict_files += 1;
         return Ok(("conflict".into(), None, 1, 0));
     }
     if target_path.exists() {
-        counters
-            .lock()
-            .expect("destination counters lock")
-            .conflict_files += 1;
+        counters.lock_recover().conflict_files += 1;
         return Ok(("conflict".into(), None, 1, 0));
     }
 
@@ -1058,7 +1029,7 @@ fn copy_one_file(
                         }
                     }
                 }
-                if let Err(error) = fs::rename(&temporary_path, target_path) {
+                if let Err(error) = publish_temp_file(&temporary_path, target_path) {
                     last_error = Some(format!("无法完成副本重命名：{error}"));
                     if attempt < 3 {
                         std::thread::sleep(Duration::from_millis(300 * (attempt + 1) as u64));
@@ -1066,7 +1037,7 @@ fn copy_one_file(
                     }
                     break;
                 }
-                let mut values = counters.lock().expect("destination counters lock");
+                let mut values = counters.lock_recover();
                 values.copied_files += 1;
                 values.copied_bytes += file.size;
                 if destination_hash.is_some() {
@@ -1187,6 +1158,40 @@ fn build_target_path(
     }
 }
 
+/// Publish a fully synced temporary copy under its final name.
+///
+/// On Windows `fs::rename` does not flush the directory entry, so a crash
+/// shortly after a "successful" backup could still lose the new name. The
+/// write-through move closes that window; other platforms already make rename
+/// durable enough for the snapshot workflow.
+fn publish_temp_file(from: &Path, to: &Path) -> std::io::Result<()> {
+    #[cfg(windows)]
+    {
+        use std::os::windows::ffi::OsStrExt;
+        use windows_sys::Win32::Storage::FileSystem::{MoveFileExW, MOVEFILE_WRITE_THROUGH};
+        let from_wide: Vec<u16> = from
+            .as_os_str()
+            .encode_wide()
+            .chain(std::iter::once(0))
+            .collect();
+        let to_wide: Vec<u16> = to
+            .as_os_str()
+            .encode_wide()
+            .chain(std::iter::once(0))
+            .collect();
+        let result =
+            unsafe { MoveFileExW(from_wide.as_ptr(), to_wide.as_ptr(), MOVEFILE_WRITE_THROUGH) };
+        if result == 0 {
+            return Err(std::io::Error::last_os_error());
+        }
+        Ok(())
+    }
+    #[cfg(not(windows))]
+    {
+        fs::rename(from, to)
+    }
+}
+
 fn sanitize_folder_name(value: &str, report_id: &str) -> String {
     let provided = value.trim();
     let base = if provided.is_empty() {
@@ -1226,15 +1231,16 @@ fn format_bytes(bytes: u64) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::run_backup;
+    use super::{run_backup, BackupJobContext};
     use crate::models::{
         BackupRequest, DuplicatePolicy, FileRecord, HashAlgorithm, ReportLanguage, ScanRequest,
     };
     use crate::scanner::scan_job;
+    use crate::sync_ext::MutexRecover;
     use std::fs;
     use std::io::{Read, Seek};
-    use std::path::Path;
-    use std::sync::atomic::AtomicBool;
+    use std::path::{Path, PathBuf};
+    use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::Arc;
 
     #[test]
@@ -1714,13 +1720,7 @@ mod tests {
         assert_eq!(result.0, "copiedUnverified");
         assert!(result.1.is_none());
         assert!(target.is_file());
-        assert_eq!(
-            counters
-                .lock()
-                .expect("destination counters lock")
-                .verified_files,
-            0
-        );
+        assert_eq!(counters.lock_recover().verified_files, 0);
     }
 
     #[test]
@@ -1980,5 +1980,151 @@ mod tests {
         assert_eq!(method, "sourceCopy");
         assert_eq!(verified_hash.as_deref(), Some(hash.as_str()));
         assert_eq!(crate::scanner::hash_file(&target, None).unwrap(), hash);
+    }
+
+    fn contains_snapshot_manifest(dir: &Path) -> bool {
+        let mut stack = vec![dir.to_path_buf()];
+        while let Some(current) = stack.pop() {
+            let entries = match fs::read_dir(&current) {
+                Ok(entries) => entries,
+                Err(_) => continue,
+            };
+            for entry in entries.flatten() {
+                let file_type = match entry.file_type() {
+                    Ok(file_type) => file_type,
+                    Err(_) => continue,
+                };
+                if file_type.is_dir() {
+                    stack.push(entry.path());
+                } else if entry.file_name() == ".lattice-snapshot.json" {
+                    return true;
+                }
+            }
+        }
+        false
+    }
+
+    fn small_backup_fixture(
+        workspace: &Path,
+    ) -> (PathBuf, PathBuf, BackupJobContext, BackupRequest) {
+        let source = workspace.join("source");
+        let target = workspace.join("target");
+        fs::create_dir_all(&source).unwrap();
+        fs::create_dir_all(&target).unwrap();
+        for index in 0..4 {
+            fs::write(
+                source.join(format!("f{index}.bin")),
+                vec![index as u8; 256 * 1024],
+            )
+            .unwrap();
+        }
+        let scan_request = ScanRequest {
+            sources: vec![source.display().to_string()],
+            include_hidden: false,
+            skip_empty: true,
+            duplicate_policy: DuplicatePolicy::Skip,
+            hash_algorithm: HashAlgorithm::Sha256,
+        };
+        let (scan_summary, manifest) =
+            scan_job(&scan_request, Arc::new(AtomicBool::new(false)), |_| {}).unwrap();
+        let request = BackupRequest {
+            session_id: scan_summary.session_id.clone(),
+            targets: vec![target.display().to_string()],
+            folder_name: "cancel-backup".into(),
+            verify_after_copy: false,
+            preserve_timestamps: false,
+            media_frame_count: 1,
+            report_language: ReportLanguage::ZhCn,
+            retention_enabled: false,
+            retention_keep_snapshots: 5,
+        };
+        (
+            source,
+            target,
+            super::BackupJobContext {
+                scan_summary,
+                manifest,
+            },
+            request,
+        )
+    }
+
+    #[test]
+    fn cancelled_backup_leaves_resumable_work_without_finalized_snapshot() {
+        let workspace = tempfile::tempdir().unwrap();
+        let (_, target, context, request) = small_backup_fixture(workspace.path());
+        let cancel = Arc::new(AtomicBool::new(false));
+        let cancel_for_emit = Arc::clone(&cancel);
+        let emit: Arc<dyn Fn(crate::models::BackupProgress) + Send + Sync> =
+            Arc::new(move |progress| {
+                if progress.phase == "copying" {
+                    cancel_for_emit.store(true, Ordering::Relaxed);
+                }
+            });
+        let result = run_backup(
+            context,
+            &request,
+            cancel,
+            emit,
+            Arc::new(AtomicBool::new(false)),
+        );
+        let error = result.unwrap_err();
+        assert!(error.contains("取消"), "unexpected error: {error}");
+        assert!(!contains_snapshot_manifest(&target));
+        let base = target.join("cancel-backup");
+        assert!(base.is_dir());
+        let work_dirs: Vec<_> = fs::read_dir(&base)
+            .unwrap()
+            .flatten()
+            .filter(|entry| {
+                entry
+                    .file_name()
+                    .to_string_lossy()
+                    .starts_with(".lattice-work-")
+            })
+            .collect();
+        assert!(!work_dirs.is_empty());
+    }
+
+    #[test]
+    fn rejects_target_inside_source_tree() {
+        let workspace = tempfile::tempdir().unwrap();
+        let source = workspace.path().join("source");
+        fs::create_dir_all(&source).unwrap();
+        fs::write(source.join("a.txt"), b"payload").unwrap();
+        let target = source.join("nested-target");
+        fs::create_dir_all(&target).unwrap();
+        let scan_request = ScanRequest {
+            sources: vec![source.display().to_string()],
+            include_hidden: false,
+            skip_empty: true,
+            duplicate_policy: DuplicatePolicy::Skip,
+            hash_algorithm: HashAlgorithm::Sha256,
+        };
+        let (scan_summary, manifest) =
+            scan_job(&scan_request, Arc::new(AtomicBool::new(false)), |_| {}).unwrap();
+        let request = BackupRequest {
+            session_id: scan_summary.session_id.clone(),
+            targets: vec![target.display().to_string()],
+            folder_name: "nested".into(),
+            verify_after_copy: false,
+            preserve_timestamps: false,
+            media_frame_count: 1,
+            report_language: ReportLanguage::ZhCn,
+            retention_enabled: false,
+            retention_keep_snapshots: 5,
+        };
+        let result = run_backup(
+            super::BackupJobContext {
+                scan_summary,
+                manifest,
+            },
+            &request,
+            Arc::new(AtomicBool::new(false)),
+            Arc::new(|_| {}),
+            Arc::new(AtomicBool::new(false)),
+        );
+        let error = result.unwrap_err();
+        assert!(error.contains("源目录内部"), "unexpected error: {error}");
     }
 }

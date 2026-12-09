@@ -8,7 +8,9 @@ use std::fs::{self, File, OpenOptions};
 use std::path::{Path, PathBuf};
 
 pub const SNAPSHOT_MANIFEST_FILE: &str = ".lattice-snapshot.json";
+pub const SNAPSHOT_SUMMARY_FILE: &str = ".lattice-snapshot-summary.json";
 const SNAPSHOT_MANIFEST_VERSION: u32 = 1;
+const SNAPSHOT_SUMMARY_VERSION: u32 = 1;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -41,6 +43,24 @@ pub struct SnapshotManifest {
     pub complete: bool,
     pub source_roots: Vec<SnapshotRoot>,
     pub files: Vec<SnapshotFile>,
+}
+
+/// Cheap sidecar written next to the manifest so snapshot discovery does not
+/// have to parse the full manifest for every snapshot.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SnapshotSummary {
+    pub version: u32,
+    pub snapshot_id: String,
+    pub report_id: String,
+    pub scope_id: String,
+    pub created_at: String,
+    pub complete: bool,
+    pub file_count: u64,
+    pub total_bytes: u64,
+    pub source_roots: Vec<SnapshotRoot>,
+    pub manifest_size: u64,
+    pub manifest_modified_unix_ms: Option<u64>,
 }
 
 #[derive(Debug)]
@@ -146,6 +166,8 @@ pub fn finalize_workspace(
     )
     .map_err(|error| format!("无法完成快照清单：{error}"))?;
 
+    write_snapshot_summary(workspace, &snapshot_manifest);
+
     let (job_root, manifest_path) = if complete {
         let mut snapshot_root = workspace.base_root.join(&snapshot_id);
         let mut suffix = 2;
@@ -173,6 +195,96 @@ pub fn finalize_workspace(
             .as_ref()
             .map(|item| item.snapshot_id.clone()),
     })
+}
+
+fn write_snapshot_summary(workspace: &SnapshotWorkspace, manifest: &SnapshotManifest) {
+    if let Err(error) = write_snapshot_summary_inner(workspace, manifest) {
+        crate::diagnostics::log(format!("快照摘要写入失败：{error}"));
+    }
+}
+
+fn write_snapshot_summary_inner(
+    workspace: &SnapshotWorkspace,
+    manifest: &SnapshotManifest,
+) -> Result<(), String> {
+    let manifest_path = workspace.work_root.join(SNAPSHOT_MANIFEST_FILE);
+    let metadata = fs::metadata(&manifest_path)
+        .map_err(|error| format!("无法读取快照清单信息 {}：{error}", manifest_path.display()))?;
+    let summary = build_summary(manifest, &metadata);
+    let serialized = serde_json::to_vec_pretty(&summary)
+        .map_err(|error| format!("无法序列化快照摘要：{error}"))?;
+    let pending_summary = workspace
+        .work_root
+        .join(format!("{SNAPSHOT_SUMMARY_FILE}.tmp"));
+    {
+        use std::io::Write;
+        let mut output = fs::File::create(&pending_summary)
+            .map_err(|error| format!("无法创建快照摘要 {}：{error}", pending_summary.display()))?;
+        output
+            .write_all(&serialized)
+            .map_err(|error| format!("无法写入快照摘要：{error}"))?;
+        output
+            .sync_all()
+            .map_err(|error| format!("无法同步快照摘要：{error}"))?;
+    }
+    fs::rename(
+        &pending_summary,
+        workspace.work_root.join(SNAPSHOT_SUMMARY_FILE),
+    )
+    .map_err(|error| format!("无法完成快照摘要：{error}"))
+}
+
+fn build_summary(manifest: &SnapshotManifest, metadata: &fs::Metadata) -> SnapshotSummary {
+    let total_bytes = manifest
+        .files
+        .iter()
+        .fold(0u64, |sum, file| sum.saturating_add(file.size));
+    SnapshotSummary {
+        version: SNAPSHOT_SUMMARY_VERSION,
+        snapshot_id: manifest.snapshot_id.clone(),
+        report_id: manifest.report_id.clone(),
+        scope_id: manifest.scope_id.clone(),
+        created_at: manifest.created_at.clone(),
+        complete: manifest.complete,
+        file_count: manifest.files.len() as u64,
+        total_bytes,
+        source_roots: manifest.source_roots.clone(),
+        manifest_size: metadata.len(),
+        manifest_modified_unix_ms: modified_unix_ms(metadata),
+    }
+}
+
+fn modified_unix_ms(metadata: &fs::Metadata) -> Option<u64> {
+    metadata
+        .modified()
+        .ok()
+        .and_then(|time| time.duration_since(std::time::UNIX_EPOCH).ok())
+        .map(|duration| duration.as_millis() as u64)
+}
+
+/// Reads the sidecar summary for a manifest and verifies it still describes the
+/// manifest on disk. Returns `None` when the summary is missing, stale, or not
+/// marked complete, so callers can fall back to parsing the full manifest.
+pub fn load_snapshot_summary(manifest_path: &Path) -> Option<SnapshotSummary> {
+    let directory = manifest_path.parent()?;
+    let text = fs::read_to_string(directory.join(SNAPSHOT_SUMMARY_FILE)).ok()?;
+    let summary = serde_json::from_str::<SnapshotSummary>(&text).ok()?;
+    if summary.version != SNAPSHOT_SUMMARY_VERSION || !summary.complete {
+        return None;
+    }
+    if summary.snapshot_id.trim().is_empty() || summary.created_at.trim().is_empty() {
+        return None;
+    }
+    let metadata = fs::metadata(manifest_path).ok()?;
+    if metadata.len() != summary.manifest_size {
+        return None;
+    }
+    if let Some(expected) = summary.manifest_modified_unix_ms {
+        if modified_unix_ms(&metadata) != Some(expected) {
+            return None;
+        }
+    }
+    Some(summary)
 }
 
 pub fn prune_snapshots(
@@ -222,6 +334,35 @@ pub fn path_key(path: &Path) -> String {
     }
 }
 
+pub fn parse_snapshot_manifest(manifest_path: &Path) -> Result<SnapshotManifest, String> {
+    let text = fs::read_to_string(manifest_path)
+        .map_err(|error| format!("无法读取快照清单 {}：{error}", manifest_path.display()))?;
+    serde_json::from_str::<SnapshotManifest>(&text)
+        .map_err(|error| format!("无法解析快照清单 {}：{error}", manifest_path.display()))
+}
+
+pub fn manifest_is_restorable(manifest: &SnapshotManifest) -> bool {
+    manifest.complete && manifest.version == SNAPSHOT_MANIFEST_VERSION
+}
+
+pub fn load_restorable_manifest(manifest_path: &Path) -> Result<SnapshotManifest, String> {
+    let manifest = parse_snapshot_manifest(manifest_path)?;
+    if manifest.version != SNAPSHOT_MANIFEST_VERSION {
+        return Err(format!(
+            "快照清单版本不受支持（{}）：{}",
+            manifest.version,
+            manifest_path.display()
+        ));
+    }
+    if !manifest.complete {
+        return Err(format!(
+            "快照未完整完成，无法恢复：{}",
+            manifest_path.display()
+        ));
+    }
+    Ok(manifest)
+}
+
 fn discover_previous_snapshot(
     base_root: &Path,
     scope_id: &str,
@@ -251,17 +392,11 @@ fn read_complete_snapshots(
             continue;
         }
         let manifest_path = path.join(SNAPSHOT_MANIFEST_FILE);
-        let manifest = match fs::read_to_string(&manifest_path)
-            .ok()
-            .and_then(|text| serde_json::from_str::<SnapshotManifest>(&text).ok())
-        {
-            Some(manifest) => manifest,
-            None => continue,
+        let manifest = match parse_snapshot_manifest(&manifest_path) {
+            Ok(manifest) => manifest,
+            Err(_) => continue,
         };
-        if manifest.complete
-            && manifest.version == SNAPSHOT_MANIFEST_VERSION
-            && manifest.scope_id == scope_id
-        {
+        if manifest_is_restorable(&manifest) && manifest.scope_id == scope_id {
             snapshots.push((manifest, path));
         }
     }
@@ -363,6 +498,40 @@ mod tests {
     use std::path::Path;
     use std::sync::atomic::AtomicBool;
     use std::sync::Arc;
+
+    #[test]
+    fn finalize_writes_summary_sidecar() {
+        let workspace_dir = tempfile::tempdir().unwrap();
+        let source = workspace_dir.path().join("source");
+        let target = workspace_dir.path().join("target");
+        fs::create_dir_all(&source).unwrap();
+        fs::create_dir_all(&target).unwrap();
+        fs::write(source.join("a.txt"), b"data").unwrap();
+        let request = ScanRequest {
+            sources: vec![source.display().to_string()],
+            include_hidden: false,
+            skip_empty: false,
+            duplicate_policy: DuplicatePolicy::Skip,
+            hash_algorithm: HashAlgorithm::Sha256,
+        };
+        let (_, manifest) = scan_job(&request, Arc::new(AtomicBool::new(false)), |_| {}).unwrap();
+        let workspace = prepare_workspace(&target, "", &manifest).unwrap();
+        let finalized =
+            super::finalize_workspace(&workspace, "report-1234", &manifest, &[], true).unwrap();
+        assert!(finalized.snapshot_id.starts_with("20"));
+        let summary_path = finalized.job_root.join(super::SNAPSHOT_SUMMARY_FILE);
+        let summary: super::SnapshotSummary =
+            serde_json::from_str(&fs::read_to_string(&summary_path).unwrap()).unwrap();
+        assert_eq!(summary.version, super::SNAPSHOT_SUMMARY_VERSION);
+        assert!(summary.complete);
+        assert_eq!(summary.snapshot_id, finalized.snapshot_id);
+        assert_eq!(summary.report_id, "report-1234");
+        assert_eq!(summary.file_count, 0);
+        assert_eq!(summary.total_bytes, 0);
+        assert_eq!(summary.source_roots.len(), 1);
+        assert!(summary.manifest_size > 0);
+        assert!(summary.manifest_modified_unix_ms.is_some());
+    }
 
     #[test]
     fn snapshot_scope_is_stable_for_same_sources() {
