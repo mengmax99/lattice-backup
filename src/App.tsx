@@ -22,6 +22,7 @@ import { formatBytes } from "./lib/format";
 import { humanizeError, toastError } from "./lib/errors";
 import { notifyIfUnfocused } from "./lib/notify";
 import {
+  AUTHOR_GITEE,
   AUTHOR_HOMEPAGE,
   defaultFolderName,
   defaultSettings,
@@ -901,6 +902,14 @@ export default function App() {
     }
   }
 
+  async function openGiteePage() {
+    try {
+      await invoke("open_path", { path: AUTHOR_GITEE });
+    } catch (error) {
+      setToast({ ...toastError(error, uiPreferences.language), kind: "error" });
+    }
+  }
+
   async function executeTaskTemplate(
     template: BackupTaskTemplate
   ): Promise<BackupSummary | null> {
@@ -1119,6 +1128,7 @@ export default function App() {
         latestRun={latestRun}
         onNetwork={() => setNetworkDialogOpen(true)}
         onAuthor={() => void openAuthorPage()}
+        onGitee={() => void openGiteePage()}
       />
       <main className="main-panel">
         <header className={`topbar ${page}`}>

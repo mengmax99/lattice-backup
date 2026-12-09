@@ -31,30 +31,50 @@ Lattice Backup 是一个使用 Rust、Tauri 和 React 构建的本地备份工�
 <table>
   <tr>
     <td width="50%" align="center">
-      <a href="docs/screenshots/overview-lattice.jpg"><img src="docs/screenshots/overview-lattice.jpg" alt="Lattice 彩色主题总览界面"></a><br>
-      <sub>彩色主题总览</sub>
+      <a href="docs/screenshots/overview-lattice.jpg"><img src="docs/screenshots/overview-lattice.jpg" alt="Lattice 彩色主题：中文总览界面"></a><br>
+      <sub>中文 · Lattice 彩色主题总览</sub>
     </td>
     <td width="50%" align="center">
-      <a href="docs/screenshots/overview-terminal.jpg"><img src="docs/screenshots/overview-terminal.jpg" alt="Lattice 终端主题总览界面"></a><br>
-      <sub>终端主题总览</sub>
+      <a href="docs/screenshots/overview-terminal.jpg"><img src="docs/screenshots/overview-terminal.jpg" alt="Lattice 终端主题：中文总览界面"></a><br>
+      <sub>中文 · Terminal 终端主题总览</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
-      <a href="docs/screenshots/backup-lattice.jpg"><img src="docs/screenshots/backup-lattice.jpg" alt="Lattice 新建备份与内容处理策略"></a><br>
-      <sub>源目录、多目标、内容指纹与校验策略</sub>
+      <a href="docs/screenshots/backup-lattice.jpg"><img src="docs/screenshots/backup-lattice.jpg" alt="Lattice 新建备份：源目录、多目标与内容处理策略"></a><br>
+      <sub>新建备份 · 源目录、多目标与内容策略</sub>
     </td>
     <td width="50%" align="center">
-      <a href="docs/screenshots/network-backup-lattice.jpg"><img src="docs/screenshots/network-backup-lattice.jpg" alt="Lattice SMB 与网络位置备份界面"></a><br>
-      <sub>局域网与远程备份入口</sub>
+      <a href="docs/screenshots/restore-lattice.jpg"><img src="docs/screenshots/restore-lattice.jpg" alt="Lattice 恢复备份：从快照清单还原文件"></a><br>
+      <sub>恢复备份 · 从快照清单还原文件</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <a href="docs/screenshots/verify-lattice.jpg"><img src="docs/screenshots/verify-lattice.jpg" alt="Lattice 验证备份：重新计算内容指纹并复检快照完整性"></a><br>
+      <sub>验证备份 · 重新计算内容指纹复检完整性</sub>
+    </td>
+    <td width="50%" align="center">
+      <a href="docs/screenshots/backup-en-terminal.jpg"><img src="docs/screenshots/backup-en-terminal.jpg" alt="Lattice English 终端主题：新建备份界面"></a><br>
+      <sub>English · Terminal 终端主题</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <a href="docs/screenshots/overview-en-lattice.jpg"><img src="docs/screenshots/overview-en-lattice.jpg" alt="Lattice English 彩色主题：总览界面"></a><br>
+      <sub>English · Lattice 彩色主题</sub>
+    </td>
+    <td width="50%" align="center">
+      <a href="docs/screenshots/preferences-ar-lattice.jpg"><img src="docs/screenshots/preferences-ar-lattice.jpg" alt="Lattice 阿拉伯语从右到左偏好设置界面"></a><br>
+      <sub>العربية · 从右到左（RTL）偏好设置</sub>
     </td>
   </tr>
 </table>
 
 <details>
-  <summary>更多界面：语言、主题、扫描策略与校验设置</summary>
+  <summary>更多界面：偏好设置（六语言与双主题切换）</summary>
   <p align="center">
-    <a href="docs/screenshots/preferences-lattice.jpg"><img src="docs/screenshots/preferences-lattice.jpg" width="90%" alt="Lattice 偏好设置界面"></a>
+    <a href="docs/screenshots/preferences-lattice.jpg"><img src="docs/screenshots/preferences-lattice.jpg" width="85%" alt="Lattice 偏好设置：界面语言、视觉主题与任务通知"></a>
   </p>
 </details>
 
@@ -226,8 +246,9 @@ macOS 替换应用和 Linux 包升级时，只要继续使用应用标识 `com.l
 可以直接下载手动升级；应用内自动更新清单目前读取 GitHub 发布页。
 
 带 Updater 配置的正式发布版会每天最多自动检查一次新版本。下载和安装始终需要
-用户确认；扫描、备份或上传期间不会安装更新。开发构建未配置更新服务器时会显示
-“尚未配置更新服务器”。发布配置见 [docs/UPDATES.md](docs/UPDATES.md)。
+用户确认；扫描、备份或上传期间不会安装更新。应用内更新会依次尝试 GitHub 与
+Gitee 的更新清单，GitHub 不可达时自动回退到 Gitee 镜像。开发构建未配置更新
+服务器时会显示“尚未配置更新服务器”。发布配置见 [docs/UPDATES.md](docs/UPDATES.md)。
 
 ## 数据安全原则
 
@@ -455,14 +476,6 @@ AGPL 的效力与代码托管平台无关。无论发布在 GitHub、Gitee 还�
 - `THIRD_PARTY_NOTICES.md`
 - `src-tauri/resources/licenses/` 中的全部 FFmpeg、FFprobe 和字体许可证
 - 与所发布 FFmpeg 构建对应的源码获取方式
-
-## 项目热度
-
-[![Star History Chart](https://api.star-history.com/svg?repos=mengmax99/lattice-backup&type=Date)](https://star-history.com/#mengmax99/lattice-backup&Date)
-
-![GitHub stars](https://img.shields.io/github/stars/mengmax99/lattice-backup)
-![GitHub forks](https://img.shields.io/github/forks/mengmax99/lattice-backup)
-![GitHub issues](https://img.shields.io/github/issues/mengmax99/lattice-backup)
 
 ## 参与与安全
 

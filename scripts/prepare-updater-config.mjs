@@ -3,6 +3,9 @@ import process from "node:process";
 
 const output = process.argv[2];
 const endpoint = process.env.LATTICE_UPDATE_ENDPOINT?.trim();
+const giteeEndpoint =
+  process.env.LATTICE_UPDATE_ENDPOINT_GITEE?.trim() ||
+  "https://gitee.com/max-zzz99/lattice-backup/raw/main/updater/latest-gitee.json";
 const pubkey = process.env.LATTICE_UPDATER_PUBLIC_KEY?.trim();
 const signingKey =
   process.env.TAURI_SIGNING_PRIVATE_KEY?.trim() ||
@@ -31,10 +34,27 @@ if (parsedEndpoint.protocol !== "https:") {
   process.exit(2);
 }
 
+let parsedGiteeEndpoint;
+try {
+  parsedGiteeEndpoint = new URL(giteeEndpoint);
+} catch {
+  console.error("LATTICE_UPDATE_ENDPOINT_GITEE must be a valid HTTPS URL.");
+  process.exit(2);
+}
+if (parsedGiteeEndpoint.protocol !== "https:") {
+  console.error("LATTICE_UPDATE_ENDPOINT_GITEE must use HTTPS.");
+  process.exit(2);
+}
+
+const endpoints = [endpoint];
+if (giteeEndpoint !== endpoint) {
+  endpoints.push(giteeEndpoint);
+}
+
 const config = {
   plugins: {
     updater: {
-      endpoints: [endpoint],
+      endpoints,
       pubkey,
       requireSignedVersion: true,
       windows: {
