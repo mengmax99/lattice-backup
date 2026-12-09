@@ -11,6 +11,9 @@
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-3476e8)
 [![License](https://img.shields.io/badge/license-AGPL--3.0--or--later-7764d9)](LICENSE)
 [![Sponsor](https://img.shields.io/badge/sponsor-support%20development-e05d7b)](SPONSOR.md)
+[![Gitee](https://gitee.com/max-zzz99/lattice-backup/badge/star.svg?theme=dark)](https://gitee.com/max-zzz99/lattice-backup)
+
+**国内镜像：** [Gitee](https://gitee.com/max-zzz99/lattice-backup)（代码、安装包与发布说明同步更新，国内下载更快）
 
 Lattice Backup 是一个使用 Rust、Tauri 和 React 构建的本地备份工具。它针对摄影、视频、素材归档和 NAS 用户最关心的问题：**重复内容识别、多目标写入、完整性校验、长任务稳定性，以及可交付的备份报告。**
 
@@ -218,7 +221,9 @@ macOS 替换应用和 Linux 包升级时，只要继续使用应用标识 `com.l
 不再需要本地任务模板和历史。
 
 0.8.5 及更早的版本没有内置更新端点，需要手动安装一次 0.8.6 或更新版本；
-之后的版本可以直接在应用内更新。
+之后的版本可以直接在应用内更新。安装包同时发布在
+[Gitee Releases](https://gitee.com/max-zzz99/lattice-backup/releases)，国内用户
+可以直接下载手动升级；应用内自动更新清单目前读取 GitHub 发布页。
 
 带 Updater 配置的正式发布版会每天最多自动检查一次新版本。下载和安装始终需要
 用户确认；扫描、备份或上传期间不会安装更新。开发构建未配置更新服务器时会显示
@@ -270,7 +275,8 @@ $env:LATTICE_STRESS_SKIP_REHASH = "1"
 
 ### Windows 安装版
 
-[GitHub Releases](https://github.com/mengmax99/lattice-backup/releases) 提供：
+[GitHub Releases](https://github.com/mengmax99/lattice-backup/releases) 与
+[Gitee Releases](https://gitee.com/max-zzz99/lattice-backup/releases) 同步提供：
 
 - NSIS 安装程序（`.exe`）。
 - MSI 安装程序（`.msi`），按 `zh-CN` 和 `en-US` 两种安装向导语言各生成一个。
@@ -292,7 +298,10 @@ $env:LATTICE_STRESS_SKIP_REHASH = "1"
 - Linux：WebKitGTK 4.1 等 Tauri 系统依赖
 
 ```bash
+# GitHub
 git clone https://github.com/mengmax99/lattice-backup.git
+# 或 Gitee 国内镜像
+git clone https://gitee.com/max-zzz99/lattice-backup.git
 cd lattice-backup
 npm ci
 npm run prepare:media
@@ -373,7 +382,8 @@ cargo test --manifest-path src-tauri/Cargo.toml
 
 ## 参与贡献
 
-欢迎提交 Issue、复现步骤和稳定性测试结果。
+欢迎在 [GitHub Issues](https://github.com/mengmax99/lattice-backup/issues) 或
+[Gitee Issues](https://gitee.com/max-zzz99/lattice-backup/issues) 提交问题、复现步骤和稳定性测试结果。
 
 提交 Pull Request 时请遵循：
 
