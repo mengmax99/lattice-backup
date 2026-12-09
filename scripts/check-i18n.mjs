@@ -13,6 +13,19 @@ const propertyName = (node) => {
   return null;
 };
 
+function listTsxFiles(dir) {
+  const files = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const path = `${dir}/${entry.name}`;
+    if (entry.isDirectory()) {
+      files.push(...listTsxFiles(path));
+    } else if (entry.name.endsWith(".tsx")) {
+      files.push(path);
+    }
+  }
+  return files;
+}
+
 function findObject(source, name) {
   let result = null;
   const visit = (node) => {
@@ -79,6 +92,10 @@ const collectAppText = (node) => {
   ts.forEachChild(node, collectAppText);
 };
 collectAppText(appSource);
+for (const file of listTsxFiles("src")) {
+  if (file.endsWith("App.tsx")) continue;
+  collectAppText(parse(file));
+}
 const sourceChinese = new Set(exactEntries.map(({ chinese }) => chinese));
 const unmappedChinese = [...chineseUi].filter((message) => !sourceChinese.has(message));
 

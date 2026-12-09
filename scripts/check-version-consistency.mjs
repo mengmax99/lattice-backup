@@ -6,13 +6,30 @@ const packageLock = JSON.parse(read("package-lock.json"));
 const tauriConfig = JSON.parse(read("src-tauri/tauri.conf.json"));
 const cargoToml = read("src-tauri/Cargo.toml");
 const cargoLock = read("src-tauri/Cargo.lock");
-const appSource = read("src/App.tsx");
+
+const listTsx = (dir) =>
+  fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const target = `${dir}/${entry.name}`;
+    return entry.isDirectory()
+      ? listTsx(target)
+      : entry.name.endsWith(".tsx")
+        ? [target]
+        : [];
+  });
+
+let appVersion = null;
+for (const file of listTsx("src")) {
+  const match = read(file).match(/Lattice (\d+\.\d+\.\d+) · /);
+  if (match) {
+    appVersion = match[1];
+    break;
+  }
+}
 
 const cargoTomlVersion = cargoToml.match(/^version\s*=\s*"([^"]+)"/m)?.[1];
 const cargoLockVersion = cargoLock.match(
   /\[\[package\]\]\r?\nname = "lattice-backup"\r?\nversion = "([^"]+)"/
 )?.[1];
-const appVersion = appSource.match(/Lattice (\d+\.\d+\.\d+) · [^<"]+/)?.[1];
 
 const versions = {
   "package.json": packageJson.version,
@@ -21,7 +38,7 @@ const versions = {
   "Cargo.toml": cargoTomlVersion,
   "Cargo.lock": cargoLockVersion,
   "tauri.conf.json": tauriConfig.version,
-  "App.tsx": appVersion
+  "UI": appVersion
 };
 
 const expected = packageJson.version;

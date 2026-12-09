@@ -3,6 +3,27 @@
 Notable changes are recorded here. The project follows semantic versioning while
 it remains in developer preview.
 
+## 0.9.0 - 2026-12-09
+
+- Added snapshot restore: restore a whole snapshot or selected files into a
+  chosen folder with optional read-back verification and timestamp
+  preservation, skipping files that already exist; pause, resume, and cancel
+  are supported.
+- Added snapshot verification: re-hash archived files against the manifest and
+  report missing, resized, or mismatched files.
+- Added system notifications for finished or failed jobs when the window is
+  unfocused, a system tray icon with show/quit actions, and a quit guard that
+  asks before cancelling running jobs.
+- Localized common file system, network, and manifest errors into the six
+  interface languages while keeping the raw error in the tooltip.
+- Split the frontend into per-page chunks, capped hash concurrency at 8
+  workers, and added a snapshot summary sidecar with manifest fallback for
+  faster discovery.
+- Rejected backup targets that are located inside a source tree and kept
+  cancelled backups resumable.
+- Improved accessibility labels and keyboard focus styles, and localized the
+  tray menu.
+
 ## 0.8.7 - 2026-12-04
 
 - Persisted scan and backup progress snapshots and poll them so the UI recovers

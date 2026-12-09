@@ -6,11 +6,14 @@
 
 **语言 / Languages：** 简体中文 · [English](README.en.md) · [Français](README.fr.md) · [Русский](README.ru.md) · [한국어](README.ko.md) · [العربية](README.ar.md)
 
-![Version](https://img.shields.io/badge/version-0.8.7-0b9073)
+![Version](https://img.shields.io/badge/version-0.9.0-0b9073)
 ![Status](https://img.shields.io/badge/status-active%20development-e05d7b)
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-3476e8)
 [![License](https://img.shields.io/badge/license-AGPL--3.0--or--later-7764d9)](LICENSE)
 [![Sponsor](https://img.shields.io/badge/sponsor-support%20development-e05d7b)](SPONSOR.md)
+[![Gitee](https://gitee.com/max-zzz99/lattice-backup/badge/star.svg?theme=dark)](https://gitee.com/max-zzz99/lattice-backup)
+
+**国内镜像：** [Gitee](https://gitee.com/max-zzz99/lattice-backup)（代码、安装包与发布说明同步更新，国内下载更快）
 
 Lattice Backup 是一个使用 Rust、Tauri 和 React 构建的本地备份工具。它针对摄影、视频、素材归档和 NAS 用户最关心的问题：**重复内容识别、多目标写入、完整性校验、长任务稳定性，以及可交付的备份报告。**
 
@@ -91,7 +94,8 @@ Lattice Backup 围绕这些需求设计，而不是做一个功能复杂的文�
 - 支持仅手动、每日或每周计划。
 - 计划任务复用同一套扫描、复制、校验和报告引擎，不建立第二套复制流程。
 - 手动任务和计划任务共用运行锁，避免同一时间启动多个复制任务。
-- 应用关闭期间不会在后台运行；重新打开后最多补跑一次已错过任务。
+- 关闭主窗口时默认留在系统托盘，计划任务继续运行；可在「偏好设置」中改为关闭即退出。从托盘菜单可彻底退出应用。
+- 任务完成时，如果窗口不在前台，会发送系统通知；通知可在「偏好设置」中关闭。
 - 每次计划执行都会写入普通任务历史，并保留上次完成时间和下一次运行时间。
 
 ### 增量快照
@@ -105,6 +109,26 @@ Lattice Backup 围绕这些需求设计，而不是做一个功能复杂的文�
 - 旧快照默认全部保留。只有用户显式开启保留策略并设置数量后，才会清理更早的快照。
 - HTML、PDF、Excel、JSON 和 CSV 报告记录新增、修改、复用、硬链接、复制回退和删除候选。
 - 未完成任务保留工作目录和断点文件，下一次任务仍可继续断点续传。
+
+### 从快照恢复
+
+- 在「恢复备份」中直接扫描备份目标、快照目录或 `.lattice-snapshot.json` 清单文件。
+- 自动列出所有来源集合的完整快照，按创建时间倒序排列。
+- 默认恢复整份快照，也可以从清单中搜索、分页并勾选部分文件。
+- 恢复到用户选定的目录，保持快照内部的相对结构；不会写回原始绝对路径。
+- 目标已存在同名文件时跳过并列入结果，绝不覆盖现有数据。
+- 恢复时可选择逐文件回读校验，并把修改时间还原为备份时的值。
+- 支持暂停、继续与取消；取消时保留已完成的文件，未完成文件不会留下临时文件。
+- 不保存恢复历史，也不修改源目录或快照本身。
+
+### 验证快照完整性
+
+- 在「验证备份」中扫描备份目标、快照目录或 `.lattice-snapshot.json` 清单。
+- 只读地重新计算快照内每个文件的内容哈希，并与清单记录逐一比对，不会修改快照。
+- 覆盖 MD5、SHA-1 与 SHA-256 旧清单；新备份始终推荐 SHA-256。
+- 显示文件与字节进度、实时速度和预计剩余时间；支持暂停、继续与取消。
+- 按文件缺失、大小不一致、哈希不一致、无法读取、路径不安全、算法未知分类列出异常。
+- 验证结果不写入任务历史，也不会自动修复或替换损坏文件。
 
 ### 原生远程传输
 
@@ -197,7 +221,9 @@ macOS 替换应用和 Linux 包升级时，只要继续使用应用标识 `com.l
 不再需要本地任务模板和历史。
 
 0.8.5 及更早的版本没有内置更新端点，需要手动安装一次 0.8.6 或更新版本；
-之后的版本可以直接在应用内更新。
+之后的版本可以直接在应用内更新。安装包同时发布在
+[Gitee Releases](https://gitee.com/max-zzz99/lattice-backup/releases)，国内用户
+可以直接下载手动升级；应用内自动更新清单目前读取 GitHub 发布页。
 
 带 Updater 配置的正式发布版会每天最多自动检查一次新版本。下载和安装始终需要
 用户确认；扫描、备份或上传期间不会安装更新。开发构建未配置更新服务器时会显示
@@ -249,7 +275,8 @@ $env:LATTICE_STRESS_SKIP_REHASH = "1"
 
 ### Windows 安装版
 
-[GitHub Releases](https://github.com/mengmax99/lattice-backup/releases) 提供：
+[GitHub Releases](https://github.com/mengmax99/lattice-backup/releases) 与
+[Gitee Releases](https://gitee.com/max-zzz99/lattice-backup/releases) 同步提供：
 
 - NSIS 安装程序（`.exe`）。
 - MSI 安装程序（`.msi`），按 `zh-CN` 和 `en-US` 两种安装向导语言各生成一个。
@@ -271,7 +298,10 @@ $env:LATTICE_STRESS_SKIP_REHASH = "1"
 - Linux：WebKitGTK 4.1 等 Tauri 系统依赖
 
 ```bash
+# GitHub
 git clone https://github.com/mengmax99/lattice-backup.git
+# 或 Gitee 国内镜像
+git clone https://gitee.com/max-zzz99/lattice-backup.git
 cd lattice-backup
 npm ci
 npm run prepare:media
@@ -308,6 +338,7 @@ cargo test --manifest-path src-tauri/Cargo.toml
 - 音视频元数据。
 - 单帧和多帧报告。
 - HTML、PDF、Excel、JSON、CSV 报告生成。
+- 快照发现与恢复：整份/勾选恢复、跳过已存在文件、复制后校验、修改时间还原与取消。
 
 大文件压力测试标记为 ignored，不会拖慢日常 CI，需要显式执行。
 
@@ -335,6 +366,7 @@ cargo test --manifest-path src-tauri/Cargo.toml
 - 硬链接复用仅在目标文件系统支持硬链接时生效，否则会完整复制。
 - 当前每次任务仍会完整扫描源目录；尚未提供跨任务的文件元数据快速索引缓存。
 - 没有 iPhone/iPad 系统级备份。
+- 恢复以文件为单位：空目录、ACL 与扩展属性不会重建。
 - 当前不是系统镜像、裸机恢复或数据库一致性备份工具。
 
 ## 路线图
@@ -350,7 +382,8 @@ cargo test --manifest-path src-tauri/Cargo.toml
 
 ## 参与贡献
 
-欢迎提交 Issue、复现步骤和稳定性测试结果。
+欢迎在 [GitHub Issues](https://github.com/mengmax99/lattice-backup/issues) 或
+[Gitee Issues](https://gitee.com/max-zzz99/lattice-backup/issues) 提交问题、复现步骤和稳定性测试结果。
 
 提交 Pull Request 时请遵循：
 
@@ -406,9 +439,11 @@ AGPL 的效力与代码托管平台无关。无论发布在 GitHub、Gitee 还�
 赞助不代表购买商业授权或优先技术支持；商业授权仍以单独书面协议为准。
 
 <p align="center">
-  <img src="assets/sponsor/wechat-pay-qr.jpg" width="280" alt="微信支付赞助收款码">
-  <img src="assets/sponsor/alipay-qr.jpg" width="280" alt="支付宝赞助收款码">
-  <img src="assets/sponsor/afdian-qr.jpg" width="280" alt="爱发电赞助二维码">
+  <img src="assets/sponsor/wechat-pay-qr.jpg" width="170" alt="微信支付赞助收款码">
+  &nbsp;&nbsp;&nbsp;
+  <img src="assets/sponsor/alipay-qr.jpg" width="170" alt="支付宝赞助收款码">
+  &nbsp;&nbsp;&nbsp;
+  <img src="assets/sponsor/afdian-qr.jpg" width="170" alt="爱发电赞助二维码">
 </p>
 
 也可以通过[爱发电](https://afdian.com/u/06824dcc238011ef917852540025c377)赞助。

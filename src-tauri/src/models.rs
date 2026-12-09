@@ -36,6 +36,18 @@ impl HashAlgorithm {
             Self::Sha256 => "SHA-256",
         }
     }
+
+    pub fn from_digest(digest: &str) -> Option<Self> {
+        if digest.is_empty() || !digest.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+            return None;
+        }
+        match digest.len() {
+            32 => Some(Self::Md5),
+            40 => Some(Self::Sha1),
+            64 => Some(Self::Sha256),
+            _ => None,
+        }
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -182,6 +194,10 @@ pub struct JobProgressSnapshot {
     pub scan: Option<ScanProgress>,
     pub backup: Option<BackupProgress>,
     pub backup_paused: bool,
+    pub restore: Option<RestoreProgress>,
+    pub restore_paused: bool,
+    pub verify: Option<VerifyProgress>,
+    pub verify_paused: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -505,4 +521,195 @@ pub struct MediaStreamInfo {
     pub channels: Option<u32>,
     pub channel_layout: Option<String>,
     pub bit_rate: Option<u64>,
+}
+
+fn default_restore_page_limit() -> usize {
+    100
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RestoreFileListRequest {
+    pub manifest_path: String,
+    #[serde(default)]
+    pub offset: usize,
+    #[serde(default = "default_restore_page_limit")]
+    pub limit: usize,
+    #[serde(default)]
+    pub query: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RestoreFileEntry {
+    pub backup_path: String,
+    pub source_path: String,
+    pub source_label: String,
+    pub size: u64,
+    pub modified_unix_ms: Option<u64>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RestoreFilePage {
+    pub total: usize,
+    pub offset: usize,
+    pub limit: usize,
+    pub files: Vec<RestoreFileEntry>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RestoreRequest {
+    pub job_id: String,
+    pub manifest_path: String,
+    pub snapshot_id: String,
+    pub destination: String,
+    #[serde(default)]
+    pub backup_paths: Option<Vec<String>>,
+    #[serde(default = "default_true")]
+    pub verify_after_copy: bool,
+    #[serde(default = "default_true")]
+    pub preserve_timestamps: bool,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RestoreProgress {
+    pub job_id: String,
+    pub phase: String,
+    pub processed_files: u64,
+    pub total_files: u64,
+    pub copied_bytes: u64,
+    pub verified_bytes: u64,
+    pub total_bytes: u64,
+    pub skipped_files: u64,
+    pub failed_files: u64,
+    pub speed_bytes_per_second: f64,
+    pub elapsed_ms: u128,
+    pub current_file: String,
+    pub message: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RestoreItemResult {
+    pub backup_path: String,
+    pub destination_path: String,
+    pub size: u64,
+    pub status: String,
+    pub verified: bool,
+    pub error: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RestoreSummary {
+    pub job_id: String,
+    pub status: String,
+    pub snapshot_id: String,
+    pub manifest_path: String,
+    pub destination: String,
+    pub started_at: String,
+    pub finished_at: String,
+    pub elapsed_ms: u128,
+    pub total_files: u64,
+    pub total_bytes: u64,
+    pub restored_files: u64,
+    pub restored_bytes: u64,
+    pub verified_files: u64,
+    pub skipped_files: u64,
+    pub failed_files: u64,
+    pub verify_after_copy: bool,
+    pub preserve_timestamps: bool,
+    pub issues: Vec<RestoreItemResult>,
+    pub issues_truncated: bool,
+    pub warnings: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RestoreRootInfo {
+    pub path: String,
+    pub label: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RestoreSnapshotDescriptor {
+    pub base_root: String,
+    pub snapshot_dir: String,
+    pub snapshot_id: String,
+    pub report_id: String,
+    pub scope_id: String,
+    pub created_at: String,
+    pub manifest_path: String,
+    pub file_count: usize,
+    pub total_bytes: u64,
+    pub source_roots: Vec<RestoreRootInfo>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RestoreDiscovery {
+    pub scanned_path: String,
+    pub snapshots: Vec<RestoreSnapshotDescriptor>,
+    pub warnings: Vec<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VerifyRequest {
+    pub job_id: String,
+    pub manifest_path: String,
+    pub snapshot_id: String,
+    #[serde(default)]
+    pub backup_paths: Option<Vec<String>>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VerifyProgress {
+    pub job_id: String,
+    pub phase: String,
+    pub processed_files: u64,
+    pub total_files: u64,
+    pub hashed_bytes: u64,
+    pub total_bytes: u64,
+    pub verified_files: u64,
+    pub failed_files: u64,
+    pub speed_bytes_per_second: f64,
+    pub elapsed_ms: u128,
+    pub current_file: String,
+    pub message: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VerifyIssue {
+    pub backup_path: String,
+    pub kind: String,
+    pub detail: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VerifySummary {
+    pub job_id: String,
+    pub status: String,
+    pub snapshot_id: String,
+    pub manifest_path: String,
+    pub started_at: String,
+    pub finished_at: String,
+    pub elapsed_ms: u128,
+    pub total_files: u64,
+    pub total_bytes: u64,
+    pub checked_files: u64,
+    pub checked_bytes: u64,
+    pub verified_files: u64,
+    pub failed_files: u64,
+    pub hash_algorithm: String,
+    pub issues: Vec<VerifyIssue>,
+    pub issues_truncated: bool,
+    pub warnings: Vec<String>,
 }

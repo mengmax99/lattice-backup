@@ -1,6 +1,8 @@
 export type Page =
   | "overview"
   | "backup"
+  | "restore"
+  | "verify"
   | "history"
   | "tasks"
   | "remote"
@@ -193,6 +195,10 @@ export interface JobProgressSnapshot {
   scan: ScanProgress | null;
   backup: BackupProgress | null;
   backupPaused: boolean;
+  restore: RestoreProgress | null;
+  restorePaused: boolean;
+  verify: VerifyProgress | null;
+  verifyPaused: boolean;
 }
 
 export interface JobSettings {
@@ -207,6 +213,8 @@ export interface JobSettings {
   folderName: string;
   retentionEnabled: boolean;
   retentionKeepSnapshots: number;
+  notificationsEnabled: boolean;
+  closeToTray: boolean;
 }
 
 export type TaskScheduleFrequency = "manual" | "daily" | "weekly";
@@ -300,5 +308,154 @@ export interface RemoteTransferSummary {
   verifiedFiles: number;
   failedFiles: number;
   files: RemoteFileResult[];
+  warnings: string[];
+}
+
+export interface RestoreFileListRequest {
+  manifestPath: string;
+  offset: number;
+  limit: number;
+  query: string;
+}
+
+export interface RestoreFileEntry {
+  backupPath: string;
+  sourcePath: string;
+  sourceLabel: string;
+  size: number;
+  modifiedUnixMs: number | null;
+}
+
+export interface RestoreFilePage {
+  total: number;
+  offset: number;
+  limit: number;
+  files: RestoreFileEntry[];
+}
+
+export interface RestoreProgress {
+  jobId: string;
+  phase: "preparing" | "copying" | "complete" | "cancelled";
+  processedFiles: number;
+  totalFiles: number;
+  copiedBytes: number;
+  verifiedBytes: number;
+  totalBytes: number;
+  skippedFiles: number;
+  failedFiles: number;
+  speedBytesPerSecond: number;
+  elapsedMs: number;
+  currentFile: string;
+  message: string;
+}
+
+export interface RestoreItemResult {
+  backupPath: string;
+  destinationPath: string;
+  size: number;
+  status: "skippedExisting" | "failed";
+  verified: boolean;
+  error: string | null;
+}
+
+export interface RestoreSummary {
+  jobId: string;
+  status: "completed" | "completedWithWarnings" | "cancelled";
+  snapshotId: string;
+  manifestPath: string;
+  destination: string;
+  startedAt: string;
+  finishedAt: string;
+  elapsedMs: number;
+  totalFiles: number;
+  totalBytes: number;
+  restoredFiles: number;
+  restoredBytes: number;
+  verifiedFiles: number;
+  skippedFiles: number;
+  failedFiles: number;
+  verifyAfterCopy: boolean;
+  preserveTimestamps: boolean;
+  issues: RestoreItemResult[];
+  issuesTruncated: boolean;
+  warnings: string[];
+}
+
+export interface RestoreRootInfo {
+  path: string;
+  label: string;
+}
+
+export interface RestoreSnapshotDescriptor {
+  baseRoot: string;
+  snapshotDir: string;
+  snapshotId: string;
+  reportId: string;
+  scopeId: string;
+  createdAt: string;
+  manifestPath: string;
+  fileCount: number;
+  totalBytes: number;
+  sourceRoots: RestoreRootInfo[];
+}
+
+export interface RestoreDiscovery {
+  scannedPath: string;
+  snapshots: RestoreSnapshotDescriptor[];
+  warnings: string[];
+}
+
+export interface VerifyRequest {
+  jobId: string;
+  manifestPath: string;
+  snapshotId: string;
+  backupPaths: string[] | null;
+}
+
+export interface VerifyProgress {
+  jobId: string;
+  phase: "preparing" | "verifying" | "complete" | "cancelled";
+  processedFiles: number;
+  totalFiles: number;
+  hashedBytes: number;
+  totalBytes: number;
+  verifiedFiles: number;
+  failedFiles: number;
+  speedBytesPerSecond: number;
+  elapsedMs: number;
+  currentFile: string;
+  message: string;
+}
+
+export interface VerifyIssue {
+  backupPath: string;
+  kind:
+    | "missing"
+    | "sizeMismatch"
+    | "hashMismatch"
+    | "unreadable"
+    | "unsafePath"
+    | "unsupportedHash"
+    | "unknownPath";
+  detail: string;
+}
+
+export interface VerifySummary {
+  jobId: string;
+  status: "completed" | "completedWithWarnings" | "cancelled";
+  snapshotId: string;
+  manifestPath: string;
+  startedAt: string;
+  finishedAt: string;
+  elapsedMs: number;
+  totalFiles: number;
+  totalBytes: number;
+  checkedFiles: number;
+  checkedBytes: number;
+  verifiedFiles: number;
+  failedFiles: number;
+  hashAlgorithm: string;
+  issues: VerifyIssue[];
+  issuesTruncated: boolean;
   warnings: string[];
 }

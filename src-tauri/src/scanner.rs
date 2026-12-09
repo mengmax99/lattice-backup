@@ -171,41 +171,51 @@ pub fn scan_job(
     let last_emit = Arc::new(Mutex::new(
         Instant::now() - std::time::Duration::from_secs(1),
     ));
-    let hash_results: Vec<(usize, Result<String, String>)> = pending
-        .par_iter()
-        .enumerate()
-        .map(|(index, file)| {
-            if cancel.load(Ordering::Relaxed) {
-                return (index, Err("操作已取消".into()));
-            }
-            let result = hash_file_with(&file.absolute_path, request.hash_algorithm, Some(&cancel));
-            processed_files.fetch_add(1, Ordering::Relaxed);
-            processed_bytes.fetch_add(file.size, Ordering::Relaxed);
-
-            let now = Instant::now();
-            let should_emit = {
-                let mut last = last_emit.lock().expect("progress lock poisoned");
-                if now.duration_since(*last).as_millis() >= 120 {
-                    *last = now;
-                    true
-                } else {
-                    false
+    // Cap parallel hashing so machines with many cores do not open more
+    // simultaneous read streams than a single HDD or NAS can serve.
+    let hash_pool = rayon::ThreadPoolBuilder::new()
+        .num_threads(hash_parallelism())
+        .thread_name(|index| format!("lattice-hash-{index}"))
+        .build()
+        .map_err(|error| format!("无法创建哈希线程池：{error}"))?;
+    let hash_results: Vec<(usize, Result<String, String>)> = hash_pool.install(|| {
+        pending
+            .par_iter()
+            .enumerate()
+            .map(|(index, file)| {
+                if cancel.load(Ordering::Relaxed) {
+                    return (index, Err("操作已取消".into()));
                 }
-            };
-            if should_emit {
-                emit(ScanProgress {
-                    phase: "hashing".into(),
-                    processed_files: processed_files.load(Ordering::Relaxed),
-                    total_files,
-                    processed_bytes: processed_bytes.load(Ordering::Relaxed),
-                    total_bytes,
-                    current_file: file.absolute_path.display().to_string(),
-                    message: "正在比对内容指纹".into(),
-                });
-            }
-            (index, result)
-        })
-        .collect();
+                let result =
+                    hash_file_with(&file.absolute_path, request.hash_algorithm, Some(&cancel));
+                processed_files.fetch_add(1, Ordering::Relaxed);
+                processed_bytes.fetch_add(file.size, Ordering::Relaxed);
+
+                let now = Instant::now();
+                let should_emit = {
+                    let mut last = last_emit.lock().expect("progress lock poisoned");
+                    if now.duration_since(*last).as_millis() >= 120 {
+                        *last = now;
+                        true
+                    } else {
+                        false
+                    }
+                };
+                if should_emit {
+                    emit(ScanProgress {
+                        phase: "hashing".into(),
+                        processed_files: processed_files.load(Ordering::Relaxed),
+                        total_files,
+                        processed_bytes: processed_bytes.load(Ordering::Relaxed),
+                        total_bytes,
+                        current_file: file.absolute_path.display().to_string(),
+                        message: "正在比对内容指纹".into(),
+                    });
+                }
+                (index, result)
+            })
+            .collect()
+    });
 
     if cancel.load(Ordering::Relaxed) {
         return Err("扫描已取消".into());
@@ -458,6 +468,15 @@ pub fn hash_file(path: &Path, cancel: Option<&AtomicBool>) -> Result<String, Str
     hash_file_with(path, HashAlgorithm::Sha256, cancel)
 }
 
+const MAX_HASH_WORKERS: usize = 8;
+
+pub fn hash_parallelism() -> usize {
+    std::thread::available_parallelism()
+        .map(|value| value.get())
+        .unwrap_or(4)
+        .clamp(1, MAX_HASH_WORKERS)
+}
+
 pub fn hash_file_with(
     path: &Path,
     algorithm: HashAlgorithm,
@@ -472,17 +491,28 @@ pub fn hash_file_with_pause(
     cancel: Option<&AtomicBool>,
     pause: Option<&AtomicBool>,
 ) -> Result<String, String> {
+    hash_file_with_pause_progress(path, algorithm, cancel, pause, |_| {})
+}
+
+pub fn hash_file_with_pause_progress<F: FnMut(u64)>(
+    path: &Path,
+    algorithm: HashAlgorithm,
+    cancel: Option<&AtomicBool>,
+    pause: Option<&AtomicBool>,
+    progress: F,
+) -> Result<String, String> {
     match algorithm {
-        HashAlgorithm::Md5 => digest_file::<Md5>(path, cancel, pause),
-        HashAlgorithm::Sha1 => digest_file::<Sha1>(path, cancel, pause),
-        HashAlgorithm::Sha256 => digest_file::<Sha256>(path, cancel, pause),
+        HashAlgorithm::Md5 => digest_file::<Md5, F>(path, cancel, pause, progress),
+        HashAlgorithm::Sha1 => digest_file::<Sha1, F>(path, cancel, pause, progress),
+        HashAlgorithm::Sha256 => digest_file::<Sha256, F>(path, cancel, pause, progress),
     }
 }
 
-fn digest_file<D: Digest>(
+fn digest_file<D: Digest, F: FnMut(u64)>(
     path: &Path,
     cancel: Option<&AtomicBool>,
     pause: Option<&AtomicBool>,
+    mut progress: F,
 ) -> Result<String, String> {
     let file = File::open(path).map_err(|error| error.to_string())?;
     let mut reader = BufReader::with_capacity(HASH_BUFFER_SIZE, file);
@@ -505,6 +535,7 @@ fn digest_file<D: Digest>(
             break;
         }
         hasher.update(&buffer[..read]);
+        progress(read as u64);
     }
     let digest = hasher.finalize();
     let mut encoded = String::with_capacity(digest.len() * 2);
@@ -559,9 +590,20 @@ fn push_warning(warnings: &mut Vec<String>, message: String) {
 
 #[cfg(test)]
 mod tests {
-    use super::{hash_file, hash_file_with, sanitize_label};
+    use super::{hash_file, hash_file_with, hash_parallelism, sanitize_label};
     use crate::models::HashAlgorithm;
     use std::io::Write;
+
+    #[test]
+    fn hash_parallelism_stays_bounded() {
+        let workers = hash_parallelism();
+        assert!((1..=8).contains(&workers));
+        let expected = std::thread::available_parallelism()
+            .map(|value| value.get())
+            .unwrap_or(4)
+            .clamp(1, 8);
+        assert_eq!(workers, expected);
+    }
 
     #[test]
     fn hashes_identical_content_identically() {

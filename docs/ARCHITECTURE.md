@@ -6,6 +6,8 @@ report formats do not change the local copy invariants.
 ```text
 React UI
   ├─ local backup workflow
+  ├─ restore workflow
+  ├─ verify workflow
   ├─ task scheduler
   └─ native remote workflow
           │
@@ -14,6 +16,8 @@ Tauri commands
   ├─ scanner ─────────────► content records and fingerprints
   ├─ backup ──────────────► local/network-mounted copy engine
   │    └─ snapshots ──────► immutable manifests and reuse decisions
+  ├─ restore ─────────────► snapshot discovery and verified extraction
+  ├─ verify ──────────────► read-only re-hash against snapshot manifests
   ├─ report ──────────────► HTML / PDF / XLSX / JSON / CSV
   └─ remote ──────────────► SFTP / FTPS / FTP upload engine
 ```
@@ -28,6 +32,30 @@ Tauri commands
 - Unchanged local snapshot files prefer same-volume hard links.
 - A failed hard link falls back to a full copy.
 - Old snapshots are retained unless the user explicitly enables retention.
+
+## Restore invariants
+
+- Restore reads completed snapshot manifests and never modifies snapshots.
+- Manifest paths are relative and rejected if they contain traversal, absolute
+  prefixes, drive or UNC prefixes, or Windows-reserved characters.
+- The canonical source file must stay inside the snapshot directory.
+- Files are copied into a temporary `.lattice-restore-*.part` name, optionally
+  hashed, then published without replacing an existing destination file.
+- An existing destination is skipped and reported; it is never overwritten.
+- Cancelling keeps completed files and removes an unfinished temporary file.
+- Restoring into a snapshot directory or a backup snapshot group is refused.
+
+## Verification invariants
+
+- Verification opens snapshot files read-only and never modifies the snapshot.
+- Every file is re-hashed and compared with the digest stored in the manifest.
+- Manifest paths pass the same traversal and reserved-name validation as restore.
+- MD5 and SHA-1 digests are accepted for old snapshots; SHA-256 is the default
+  for new backups.
+- Pause and cancel state is checked between hash buffers, so large files stop
+  promptly without leaving partial output.
+- Missing, resized, unreadable, unsafe, or unknown-digest files are reported
+  with a typed issue instead of aborting the whole run.
 
 ## Remote transfer invariants
 
@@ -48,10 +76,15 @@ Non-sensitive UI state is stored in WebView local storage:
 - Task templates and schedules.
 - Remote profiles without passwords.
 - UI language and theme.
+- Notification and close-to-tray preferences.
 - Recent report summaries.
 
+The main window can hide into the system tray so scheduled tasks keep running.
+Completion notifications are emitted only while the window is in the background.
+
 Snapshot metadata is stored in `.lattice-snapshot.json`. Reports are stored under
-`.lattice-reports` inside each completed snapshot.
+`.lattice-reports` inside each completed snapshot. Restore results are shown in
+the current session and are not written to the report history.
 
 ## Failure behavior
 
