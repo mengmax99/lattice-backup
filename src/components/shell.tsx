@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { getVersion } from "@tauri-apps/api/app";
 import { listen } from "@tauri-apps/api/event";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import {
@@ -224,6 +225,12 @@ export function Sidebar({
   onGitee: () => void;
 }) {
   const language = useUiLanguage();
+  const [appVersion, setAppVersion] = useState("");
+  useEffect(() => {
+    void getVersion()
+      .then(setAppVersion)
+      .catch(() => undefined);
+  }, []);
   return (
     <aside className="sidebar">
       <div className="brand">
@@ -314,7 +321,9 @@ export function Sidebar({
         ) : (
           <div className="last-run">尚未创建备份任务</div>
         )}
-        <div className="version">Lattice 0.9.0 · 开发预览</div>
+        <div className="version">
+          Lattice {appVersion} · <span>开发预览</span>
+        </div>
       </div>
     </aside>
   );
