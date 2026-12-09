@@ -76,6 +76,7 @@ import {
   shortPath
 } from "../lib/format";
 import {
+  AUTHOR_GITEE,
   AUTHOR_HOMEPAGE,
   AUTHOR_NAME,
   defaultSettings,
@@ -186,18 +187,41 @@ export function InterfaceControls({
   );
 }
 
+function GiteeMark({ size = 14 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <rect x="2.6" y="2.6" width="18.8" height="18.8" rx="5.2" stroke="currentColor" strokeWidth="1.7" />
+      <path
+        d="M15.6 9.4a4.15 4.15 0 1 0 .25 5h-4"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
 export function Sidebar({
   page,
   onNavigate,
   latestRun,
   onNetwork,
-  onAuthor
+  onAuthor,
+  onGitee
 }: {
   page: Page;
   onNavigate: (page: Page) => void;
   latestRun: BackupSummary | null;
   onNetwork: () => void;
   onAuthor: () => void;
+  onGitee: () => void;
 }) {
   const language = useUiLanguage();
   return (
@@ -225,6 +249,20 @@ export function Sidebar({
         <span>
           <strong>{AUTHOR_NAME}</strong>
           <small>github.com/mengmax99</small>
+        </span>
+        <ArrowRight size={12} />
+      </button>
+
+      <button
+        className="brand-author brand-mirror"
+        onClick={onGitee}
+        title={AUTHOR_GITEE}
+        aria-label="Open Lattice Backup on Gitee"
+      >
+        <GiteeMark size={14} />
+        <span>
+          <strong>Gitee 国内镜像</strong>
+          <small>gitee.com/max-zzz99/lattice-backup</small>
         </span>
         <ArrowRight size={12} />
       </button>

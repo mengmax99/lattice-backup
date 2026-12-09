@@ -64,6 +64,7 @@ const exactTranslations: Record<string, string> = {
   "模板、计划与自动执行": "Templates, schedules, and automation",
   "远程传输": "Remote transfer",
   "SFTP、FTPS 与 FTP": "SFTP, FTPS, and FTP",
+  "Gitee 国内镜像": "Gitee mirror",
   "使用独立的 SFTP、显式/隐式 FTPS 或普通 FTP 上传通道。":
     "Upload through independent SFTP, explicit/implicit FTPS, or plain FTP channels.",
   "保存常用任务模板，并在应用运行时按计划自动执行。": "Save reusable task templates and run them on schedule while the app is open.",
@@ -783,6 +784,7 @@ const multilingualTranslations: Record<string, [string, string, string, string]>
   "Overwrite existing files": ["Remplacer les fichiers existants", "Перезаписывать существующие файлы", "기존 파일 덮어쓰기", "استبدال الملفات الحالية"],
   "Standard": ["Standard", "Стандартный", "표준", "قياسي"],
   "Terminal": ["Terminal", "Терминал", "터미널", "الطرفية"],
+  "Gitee mirror": ["Miroir Gitee", "Зеркало Gitee", "Gitee 미러", "مرآة Gitee"],
   "Give every file": ["Donnez à chaque fichier", "Дайте каждому файлу", "모든 파일을", "امنح كل ملف"],
   "reliable copy.": ["une copie fiable.", "надёжную копию.", "안정적인 사본.", "نسخة موثوقة."],
   "a reliable copy.": ["une copie fiable.", "надёжную копию.", "안정적인 사본으로 보관하세요.", "نسخة موثوقة."],

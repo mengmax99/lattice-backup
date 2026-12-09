@@ -37,6 +37,14 @@ macOS 和 Linux 使用相同的环境变量运行对应构建脚本。
 产生安装包和 `.sig` 签名文件。更新服务器必须提供 Tauri Updater JSON，并在
 `platforms` 中引用这些安装包和签名。
 
+更新配置默认写入两个清单地址：
+
+- GitHub Releases 的 `latest.json`（主地址）。
+- Gitee 仓库 `main` 分支的 `updater/latest-gitee.json`（国内回退地址）。
+
+更新器按顺序尝试两个地址，GitHub 不可达时自动回退到 Gitee。可以用
+`LATTICE_UPDATE_ENDPOINT_GITEE` 覆盖 Gitee 地址。
+
 典型静态清单：
 
 ```json
@@ -66,7 +74,19 @@ node scripts/generate-latest-json.mjs \
 
 脚本会从 `tauri.conf.json` 读取版本号，定位 NSIS 安装包和对应的 `.sig`，
 并生成带签名的更新清单。GitHub 会把资产名中的空格替换为点，脚本已按该
-规则生成下载 URL。
+规则生成下载 URL。Gitee 保留资产原名，生成镜像清单时用 `--asset-name`
+指定安装包原始文件名：
+
+```bash
+node scripts/generate-latest-json.mjs \
+  --base-url "https://gitee.com/max-zzz99/lattice-backup/releases/download/v0.8.6" \
+  --asset-name "Lattice Backup_0.8.6_x64-setup.exe" \
+  --output updater/latest-gitee.json \
+  --notes-file docs/releases/v0.8.6.md
+```
+
+`updater/latest-gitee.json` 随版本一起提交并推送到 Gitee 的 `main` 分支，
+作为应用内的国内更新回退地址。
 
 发布时把安装包、`.sig` 和 `latest.json` 上传到同一个 Release，例如：
 

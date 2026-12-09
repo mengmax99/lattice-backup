@@ -88,8 +88,12 @@ if (!signature) {
   process.exit(2);
 }
 
-// GitHub replaces spaces with periods in release asset names.
-const assetName = installer.replaceAll(" ", ".");
+// GitHub replaces spaces with periods in release asset names; Gitee keeps them
+// as uploaded, so callers can pass the exact asset name.
+const assetName =
+  typeof args["asset-name"] === "string" && args["asset-name"].trim()
+    ? args["asset-name"].trim()
+    : installer.replaceAll(" ", ".");
 const url = `${baseUrl}/${encodeURIComponent(assetName)}`;
 
 let notes = typeof args.notes === "string" ? args.notes : "";

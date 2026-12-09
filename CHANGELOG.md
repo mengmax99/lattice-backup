@@ -3,6 +3,16 @@
 Notable changes are recorded here. The project follows semantic versioning while
 it remains in developer preview.
 
+## Unreleased
+
+- Fixed terminal-theme layout regressions: topbar controls no longer wrap onto
+  multiple lines, the sidebar scrolls inside its own column instead of scrolling
+  the whole window, and long navigation hints stay on one line.
+- Added a Gitee mirror link in the sidebar and a Gitee updater fallback endpoint
+  for users who cannot reach GitHub.
+- Refreshed README screenshots for both themes and several languages, adding
+  the restore and verify pages.
+
 ## 0.9.0 - 2026-12-09
 
 - Added snapshot restore: restore a whole snapshot or selected files into a

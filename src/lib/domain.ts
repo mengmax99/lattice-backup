@@ -52,6 +52,7 @@ export const reportLanguageLabels: Record<JobSettings["reportLanguage"], string>
 
 export const AUTHOR_NAME = "Max-Zzz";
 export const AUTHOR_HOMEPAGE = "https://github.com/mengmax99";
+export const AUTHOR_GITEE = "https://gitee.com/max-zzz99/lattice-backup";
 
 export interface BackupTimeEstimate {
   copyMs: number;

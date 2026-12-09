@@ -93,6 +93,7 @@ code {
   display: grid;
   grid-template-columns: 232px minmax(0, 1fr);
   height: 100%;
+  overflow: hidden;
   background:
     radial-gradient(circle at 88% -5%, rgba(145, 203, 181, 0.18), transparent 28%),
     var(--canvas);
@@ -104,12 +105,24 @@ code {
   display: flex;
   flex-direction: column;
   min-height: 0;
+  overflow-y: auto;
   padding: 25px 16px 18px;
   color: #eff8f4;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(115, 220, 185, 0.35) transparent;
   background:
     radial-gradient(circle at 20% 0%, rgba(73, 160, 130, 0.2), transparent 32%),
     linear-gradient(180deg, #0d1b18 0%, #08120f 100%);
   border-right: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.sidebar::-webkit-scrollbar {
+  width: 6px;
+}
+
+.sidebar::-webkit-scrollbar-thumb {
+  background: rgba(115, 220, 185, 0.3);
+  border-radius: 3px;
 }
 
 .sidebar::after {
@@ -203,7 +216,7 @@ code {
 .nav-item {
   position: relative;
   display: grid;
-  grid-template-columns: 22px 1fr auto;
+  grid-template-columns: 22px minmax(0, 1fr);
   gap: 12px;
   align-items: center;
   width: 100%;
@@ -237,6 +250,11 @@ code {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
+}
+
+.nav-item.active > span {
+  padding-right: 16px;
 }
 
 .nav-item strong {
@@ -255,7 +273,11 @@ code {
 }
 
 .nav-chevron {
+  position: absolute;
+  top: 50%;
+  right: 12px;
   opacity: 0.6;
+  transform: translateY(-50%);
 }
 
 .network-card {
@@ -464,7 +486,22 @@ code {
   display: flex;
   gap: 10px;
   align-items: center;
+  flex: 0 0 auto;
   padding-top: 4px;
+}
+
+.topbar > div:first-child {
+  min-width: 0;
+}
+
+.topbar-actions > * {
+  flex: 0 0 auto;
+}
+
+.system-pill,
+.topbar-actions .primary-button,
+.theme-switch {
+  white-space: nowrap;
 }
 
 .interface-controls {
@@ -2468,11 +2505,17 @@ code {
 
 .setting-row {
   display: flex;
-  gap: 20px;
+  flex-wrap: wrap;
+  gap: 10px 20px;
   align-items: center;
   justify-content: space-between;
   min-height: 67px;
   border-top: 1px solid #edf0ee;
+}
+
+.setting-row > .segmented {
+  min-width: 0;
+  margin-inline-start: auto;
 }
 
 .settings-section .panel-heading + .setting-row {
@@ -5048,6 +5091,7 @@ html[data-theme="terminal"] body::after {
 }
 
 html[data-theme="terminal"] .app-shell {
+  grid-template-columns: 248px minmax(0, 1fr);
   background:
     linear-gradient(rgba(45, 255, 112, 0.035) 1px, transparent 1px),
     linear-gradient(90deg, rgba(45, 255, 112, 0.035) 1px, transparent 1px),
@@ -5061,6 +5105,8 @@ html[data-theme="terminal"] .app-shell {
 }
 
 html[data-theme="terminal"] .sidebar {
+  padding-top: 20px;
+  padding-bottom: 14px;
   color: #baffcd;
   background:
     linear-gradient(rgba(63, 255, 121, 0.035) 1px, transparent 1px),
@@ -5069,6 +5115,10 @@ html[data-theme="terminal"] .sidebar {
   background-size: 24px 24px;
   border-right: 1px solid #2bff72;
   box-shadow: 4px 0 18px rgba(49, 255, 112, 0.08);
+}
+
+html[data-theme="terminal"] .brand {
+  padding-bottom: 20px;
 }
 
 html[data-theme="terminal"] .sidebar::after {
@@ -5119,6 +5169,8 @@ html[data-theme="terminal"] .brand-author:hover {
 }
 
 html[data-theme="terminal"] .nav-item {
+  padding-top: 9px;
+  padding-bottom: 9px;
   border: 1px solid transparent;
   border-radius: 2px;
 }
@@ -5144,6 +5196,7 @@ html[data-theme="terminal"] .nav-item small {
 }
 
 html[data-theme="terminal"] .network-card {
+  margin-top: 14px;
   background: rgba(28, 255, 91, 0.04);
   border: 1px solid #1e5d31;
   border-radius: 2px;

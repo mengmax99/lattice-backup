@@ -59,6 +59,20 @@ npm run prepare:latest-json -- \
   --notes-file docs/releases/vX.Y.Z.md
 ```
 
+Gitee 回退清单 `updater/latest-gitee.json` 使用 Gitee Release 的下载地址生成，
+并随版本提交：
+
+```bash
+node scripts/generate-latest-json.mjs \
+  --base-url "https://gitee.com/max-zzz99/lattice-backup/releases/download/vX.Y.Z" \
+  --asset-name "Lattice Backup X.Y.Z_x64-setup.exe" \
+  --output updater/latest-gitee.json \
+  --notes-file docs/releases/vX.Y.Z.md
+```
+
+应用内更新会依次尝试 GitHub 的 `latest.json` 与 Gitee `main` 分支上的
+`updater/latest-gitee.json`；发布后请确认该文件已同步推送到 Gitee 仓库。
+
 ## 5. 打标签与发布
 
 ```bash
