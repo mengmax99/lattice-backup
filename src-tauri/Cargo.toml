@@ -26,7 +26,7 @@ keyring = { version = "4", default-features = false, features = ["v1"] }
 md-5 = "0.10"
 rayon = "1.10"
 regex = "1"
-russh = { version = "0.65", default-features = false, features = ["ring"] }
+russh = { version = "0.66", default-features = false, features = ["ring"] }
 russh-sftp = "4"
 rust_xlsxwriter = "0.105"
 serde = { version = "1", features = ["derive"] }
