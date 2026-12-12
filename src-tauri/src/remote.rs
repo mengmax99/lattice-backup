@@ -1733,6 +1733,8 @@ mod tests {
     }
 
     async fn start_implicit_ftps_probe(cert: &[u8], key: &[u8]) -> u16 {
+        // The ring provider is deprecated for lacking post-quantum algorithms; irrelevant for this loopback test server.
+        #[allow(deprecated)]
         let _ = rustls::crypto::ring::default_provider().install_default();
         let cert = rustls::pki_types::CertificateDer::from(cert.to_vec());
         let key = rustls::pki_types::PrivatePkcs8KeyDer::from(key.to_vec());
