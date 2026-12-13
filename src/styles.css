@@ -5898,6 +5898,43 @@ html[data-theme="terminal"] .modal-field input:focus {
   outline: 2px solid rgba(87, 255, 136, 0.18);
 }
 
+html[data-theme="terminal"] .filter-field > span {
+  color: #79b68a;
+}
+
+html[data-theme="terminal"] .filter-field textarea,
+html[data-theme="terminal"] .filter-textarea,
+html[data-theme="terminal"] .filter-field input,
+html[data-theme="terminal"] .filter-size-input {
+  color: #baffcd;
+  background: #010805;
+  border: 1px solid #28663b;
+  border-radius: 2px;
+  caret-color: #6fff93;
+}
+
+html[data-theme="terminal"] .filter-field textarea::placeholder,
+html[data-theme="terminal"] .filter-textarea::placeholder,
+html[data-theme="terminal"] .filter-field input::placeholder {
+  color: #50745b;
+}
+
+html[data-theme="terminal"] .filter-field textarea:focus,
+html[data-theme="terminal"] .filter-textarea:focus,
+html[data-theme="terminal"] .filter-field input:focus,
+html[data-theme="terminal"] .filter-size-input:focus {
+  background: #021008;
+  border-color: #57ff88;
+  outline: 2px solid rgba(87, 255, 136, 0.18);
+}
+
+html[data-theme="terminal"] .filter-field textarea:disabled,
+html[data-theme="terminal"] .filter-field input:disabled {
+  color: #5f8a6c;
+  background: #010603;
+  border-color: #1c512c;
+}
+
 html[data-theme="terminal"] .toast {
   color: #c8ffd7;
   background: #031108;

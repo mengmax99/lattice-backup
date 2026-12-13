@@ -5,6 +5,9 @@ it remains in developer preview.
 
 ## Unreleased
 
+- Fixed the exclusion-rule textarea and maximum-file-size input in the terminal
+  theme so they use the dark terminal styling instead of light backgrounds.
+
 ## 0.10.0 - 2026-12-13
 
 - Added XXH3-64 content fingerprints across scanning, deduplication, read-back
