@@ -6,7 +6,7 @@ Author: [Max-Zzz](https://github.com/mengmax99)
 
 **Languages:** [简体中文](README.zh-CN.md) · English · [Français](README.fr.md) · [Русский](README.ru.md) · [한국어](README.ko.md) · [العربية](README.ar.md)
 
-![Version](https://img.shields.io/badge/version-0.9.0-0b9073)
+![Version](https://img.shields.io/badge/version-0.10.0-0b9073)
 ![Status](https://img.shields.io/badge/status-active%20development-e05d7b)
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-3476e8)
 [![License](https://img.shields.io/badge/license-AGPL--3.0--or--later-7764d9)](LICENSE)

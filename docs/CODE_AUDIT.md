@@ -50,7 +50,7 @@ cargo test --manifest-path src-tauri/Cargo.toml
 Current status:
 
 - TypeScript strict compilation and Vite production build: passed.
-- UI translation coverage: 535 source strings and 589 translated messages.
+- UI translation coverage: 535 source strings and 588 translated messages.
 - Report translation coverage: 183 strings.
 - Rust formatting: passed.
 - Clippy with warnings denied: passed.

@@ -1283,7 +1283,6 @@ const multilingualTranslations: Record<string, [string, string, string, string]>
   "Terminal UI": ["Interface Terminal", "Интерфейс Terminal", "터미널 인터페이스", "واجهة الطرفية"],
   "Use standard UI": ["Utiliser l'interface standard", "Использовать стандартный интерфейс", "표준 인터페이스 사용", "استخدام الواجهة القياسية"],
   "Use terminal UI": ["Utiliser l'interface Terminal", "Использовать интерфейс Terminal", "터미널 인터페이스 사용", "استخدام واجهة الطرفية"],
-  "Lattice 0.9.0 · Development preview": ["Lattice 0.9.0 · Aperçu de développement", "Lattice 0.9.0 · Предварительная версия", "Lattice 0.9.0 · 개발 미리보기", "Lattice 0.9.0 · إصدار تطوير"],
   "3 streams · 8 MB buffer": ["3 flux · tampon de 8 Mo", "3 потока · буфер 8 МБ", "스트림 3개 · 버퍼 8MB", "3 تدفقات · مخزن 8 ميجابايت"],
   "2 streams · 4 MB buffer": ["2 flux · tampon de 4 Mo", "2 потока · буфер 4 МБ", "스트림 2개 · 버퍼 4MB", "تدفقان · مخزن 4 ميجابايت"],
   "2 streams · 1 MB buffer": ["2 flux · tampon de 1 Mo", "2 потока · буфер 1 МБ", "스트림 2개 · 버퍼 1MB", "تدفقان · مخزن 1 ميجابايت"],

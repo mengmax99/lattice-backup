@@ -5,6 +5,8 @@ it remains in developer preview.
 
 ## Unreleased
 
+## 0.10.0 - 2026-12-13
+
 - Added XXH3-64 content fingerprints across scanning, deduplication, read-back
   verification, snapshot verification, restore verification, and remote
   transfer; manifests with 16-character digests are recognized automatically by
