@@ -68,7 +68,7 @@ servers on `127.0.0.1`. They must not contact external services.
 ## Pull request expectations
 
 Describe the user-visible change, tests run, platform coverage, and any remaining
-limitations. Update `README.md`, `CHANGELOG.md`, and third-party notices when
+limitations. Update `README.md` / `README.zh-CN.md`, `CHANGELOG.md`, and third-party notices when
 behavior or dependencies change.
 
 By contributing, you agree that your contribution is licensed under

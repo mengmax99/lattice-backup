@@ -1,280 +1,265 @@
 # Lattice Backup
 
-**本地优先、可验证、可审计的多目标文件备份工具。**
+**Local-first, verifiable, and auditable multi-destination file backup.**
 
-作者 / Author：[Max-Zzz](https://github.com/mengmax99)
+Author: [Max-Zzz](https://github.com/mengmax99)
 
-**语言 / Languages：** 简体中文 · [English](README.en.md) · [Français](README.fr.md) · [Русский](README.ru.md) · [한국어](README.ko.md) · [العربية](README.ar.md)
+**Languages:** [简体中文](README.zh-CN.md) · English · [Français](README.fr.md) · [Русский](README.ru.md) · [한국어](README.ko.md) · [العربية](README.ar.md)
 
 ![Version](https://img.shields.io/badge/version-0.9.0-0b9073)
 ![Status](https://img.shields.io/badge/status-active%20development-e05d7b)
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-3476e8)
 [![License](https://img.shields.io/badge/license-AGPL--3.0--or--later-7764d9)](LICENSE)
 [![Sponsor](https://img.shields.io/badge/sponsor-support%20development-e05d7b)](SPONSOR.md)
-[![Gitee](https://gitee.com/max-zzz99/lattice-backup/badge/star.svg?theme=dark)](https://gitee.com/max-zzz99/lattice-backup)
 
-**国内镜像：** [Gitee](https://gitee.com/max-zzz99/lattice-backup)（代码、安装包与发布说明同步更新，国内下载更快）
+**China mirror:** [Gitee](https://gitee.com/max-zzz99/lattice-backup) — code, installers, and release notes are mirrored there for faster downloads in mainland China, and the in-app updater falls back to it automatically.
 
-Lattice Backup 是一个使用 Rust、Tauri 和 React 构建的本地备份工具。它针对摄影、视频、素材归档和 NAS 用户最关心的问题：**重复内容识别、多目标写入、完整性校验、长任务稳定性，以及可交付的备份报告。**
+Lattice Backup is a local backup tool built with Rust, Tauri, and React. It is designed around the problems photographers, video editors, media archivists, and NAS users care about: **duplicate detection, multi-destination writes, integrity verification, long-task stability, and deliverable backup reports.**
 
 > [!WARNING]
-> Lattice Backup 仍在积极开发中，**尚未完成全面测试，可能存在缺陷或数据损坏风险**。
-> 不要把它作为唯一备份。请始终保留至少一份独立副本，并实际验证备份文件可以读取和恢复。
+> Lattice Backup is under active development and **has not been fully tested; bugs or data-corruption risks may exist**.
+> Do not use it as your only backup. Always keep at least one independent copy, and verify that backup files can actually be read and restored.
 
-> 当前状态：**Development Preview**。自动化测试和 Windows 冒烟测试不能证明所有硬件、网络、
-> 文件系统与异常场景都安全。macOS 和 Linux 仍需要各自的平台发布验证。
+> Current status: **Development Preview**. Automated tests and Windows smoke tests cannot prove that every hardware, network, file-system, and failure scenario is safe. macOS and Linux still require platform-specific release validation.
 
 ---
 
-## 界面预览
+## Interface preview
 
 <table>
   <tr>
     <td width="50%" align="center">
-      <a href="docs/screenshots/overview-lattice.jpg"><img src="docs/screenshots/overview-lattice.jpg" alt="Lattice 彩色主题：中文总览界面"></a><br>
-      <sub>中文 · Lattice 彩色主题总览</sub>
+      <a href="docs/screenshots/overview-lattice.jpg"><img src="docs/screenshots/overview-lattice.jpg" alt="Lattice theme: Chinese overview screen"></a><br>
+      <sub>Chinese UI · Lattice theme overview</sub>
     </td>
     <td width="50%" align="center">
-      <a href="docs/screenshots/overview-terminal.jpg"><img src="docs/screenshots/overview-terminal.jpg" alt="Lattice 终端主题：中文总览界面"></a><br>
-      <sub>中文 · Terminal 终端主题总览</sub>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" align="center">
-      <a href="docs/screenshots/backup-lattice.jpg"><img src="docs/screenshots/backup-lattice.jpg" alt="Lattice 新建备份：源目录、多目标与内容处理策略"></a><br>
-      <sub>新建备份 · 源目录、多目标与内容策略</sub>
-    </td>
-    <td width="50%" align="center">
-      <a href="docs/screenshots/restore-lattice.jpg"><img src="docs/screenshots/restore-lattice.jpg" alt="Lattice 恢复备份：从快照清单还原文件"></a><br>
-      <sub>恢复备份 · 从快照清单还原文件</sub>
+      <a href="docs/screenshots/overview-terminal.jpg"><img src="docs/screenshots/overview-terminal.jpg" alt="Terminal theme: Chinese overview screen"></a><br>
+      <sub>Chinese UI · Terminal theme overview</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
-      <a href="docs/screenshots/verify-lattice.jpg"><img src="docs/screenshots/verify-lattice.jpg" alt="Lattice 验证备份：重新计算内容指纹并复检快照完整性"></a><br>
-      <sub>验证备份 · 重新计算内容指纹复检完整性</sub>
+      <a href="docs/screenshots/backup-lattice.jpg"><img src="docs/screenshots/backup-lattice.jpg" alt="New backup: source folders, multiple destinations, and content policy"></a><br>
+      <sub>New backup · sources, destinations, and content policy</sub>
     </td>
     <td width="50%" align="center">
-      <a href="docs/screenshots/backup-en-terminal.jpg"><img src="docs/screenshots/backup-en-terminal.jpg" alt="Lattice English 终端主题：新建备份界面"></a><br>
-      <sub>English · Terminal 终端主题</sub>
+      <a href="docs/screenshots/restore-lattice.jpg"><img src="docs/screenshots/restore-lattice.jpg" alt="Restore: reconstruct files from a snapshot manifest"></a><br>
+      <sub>Restore · reconstruct files from a snapshot manifest</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
-      <a href="docs/screenshots/overview-en-lattice.jpg"><img src="docs/screenshots/overview-en-lattice.jpg" alt="Lattice English 彩色主题：总览界面"></a><br>
-      <sub>English · Lattice 彩色主题</sub>
+      <a href="docs/screenshots/verify-lattice.jpg"><img src="docs/screenshots/verify-lattice.jpg" alt="Verify: recompute content fingerprints and re-check snapshot integrity"></a><br>
+      <sub>Verify · recompute fingerprints and re-check integrity</sub>
     </td>
     <td width="50%" align="center">
-      <a href="docs/screenshots/preferences-ar-lattice.jpg"><img src="docs/screenshots/preferences-ar-lattice.jpg" alt="Lattice 阿拉伯语从右到左偏好设置界面"></a><br>
-      <sub>العربية · 从右到左（RTL）偏好设置</sub>
+      <a href="docs/screenshots/backup-en-terminal.jpg"><img src="docs/screenshots/backup-en-terminal.jpg" alt="English UI, Terminal theme: new backup screen"></a><br>
+      <sub>English UI · Terminal theme</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <a href="docs/screenshots/overview-en-lattice.jpg"><img src="docs/screenshots/overview-en-lattice.jpg" alt="English UI, Lattice theme: overview screen"></a><br>
+      <sub>English UI · Lattice theme</sub>
+    </td>
+    <td width="50%" align="center">
+      <a href="docs/screenshots/preferences-ar-lattice.jpg"><img src="docs/screenshots/preferences-ar-lattice.jpg" alt="Arabic right-to-left preferences screen"></a><br>
+      <sub>العربية · right-to-left (RTL) preferences</sub>
     </td>
   </tr>
 </table>
 
 <details>
-  <summary>更多界面：偏好设置（六语言与双主题切换）</summary>
+  <summary>More screenshots: preferences (six languages, two themes)</summary>
   <p align="center">
-    <a href="docs/screenshots/preferences-lattice.jpg"><img src="docs/screenshots/preferences-lattice.jpg" width="85%" alt="Lattice 偏好设置：界面语言、视觉主题与任务通知"></a>
+    <a href="docs/screenshots/preferences-lattice.jpg"><img src="docs/screenshots/preferences-lattice.jpg" width="85%" alt="Preferences: interface language, visual theme, and task notifications"></a>
   </p>
 </details>
 
-## 为什么是 Lattice
+## Why Lattice
 
-普通复制工具通常只负责把文件从 A 写到 B，很难回答下面这些问题：
+Plain copy tools move files from A to B but rarely answer these questions:
 
-- 两个文件是否真的内容相同？
-- 目标文件和源文件是否逐字节一致？
-- 多块硬盘、NAS 和同步目录是否都完成了写入？
-- 视频和音频文件是什么格式，是否成功生成封面或连续静帧？
-- 长时间复制中断后，能否继续而不是从头开始？
-- 最终能否提供一份可打印、可审计的完整报告？
+- Are two files really identical in content?
+- Is the destination byte-for-byte identical to the source?
+- Did every disk, NAS, and sync folder finish writing?
+- What format are the video and audio files, and did cover or still-frame generation succeed?
+- After a long copy is interrupted, can it resume instead of starting over?
+- Can the final result be delivered as a printable, auditable report?
 
-Lattice Backup 围绕这些需求设计，而不是做一个功能复杂的文件浏览器。
+Lattice Backup is designed around these questions instead of being another feature-heavy file browser.
 
-## 核心能力
+## Core capabilities
 
-### 内容查重
+### Content deduplication
 
-- 多目录递归扫描。
-- 先按文件大小预筛，再比较完整内容哈希。
-- 支持 MD5、SHA-1 和 SHA-256。
-- 可选择跳过重复内容，或保留每个重复路径。
-- 扫描过程只读取源文件，不会移动、重命名或删除源文件。
+- Recursive scanning of multiple directories.
+- Size pre-filtering first, then full-content hash comparison.
+- MD5, SHA-1, and SHA-256 support.
+- Optionally skip duplicate content, or keep every duplicate path.
+- Scanning only reads source files; nothing is moved, renamed, or deleted.
 
-### 多目标备份
+### Multi-destination backup
 
-- 一次选择多个本地、外接或已挂载网络目录。
-- 每个目标独立复制和校验。
-- 根据目标类型自动选择并发流和缓冲区。
-- 自动记录每个目标的写入量、验证数、失败数、平均速度和耗时。
+- Choose multiple local, external, or mounted network directories in one run.
+- Every destination is copied and verified independently.
+- Concurrency and buffer size are chosen automatically from the destination type.
+- Per-destination statistics: bytes written, files verified, failures, average speed, and elapsed time.
 
-### 任务模板与计划
+### Task templates and schedules
 
-- 保存常用源目录、目标目录、校验算法、视频静帧和报告语言。
-- 支持仅手动、每日或每周计划。
-- 计划任务复用同一套扫描、复制、校验和报告引擎，不建立第二套复制流程。
-- 手动任务和计划任务共用运行锁，避免同一时间启动多个复制任务。
-- 关闭主窗口时默认留在系统托盘，计划任务继续运行；可在「偏好设置」中改为关闭即退出。从托盘菜单可彻底退出应用。
-- 任务完成时，如果窗口不在前台，会发送系统通知；通知可在「偏好设置」中关闭。
-- 每次计划执行都会写入普通任务历史，并保留上次完成时间和下一次运行时间。
+- Save frequently used source folders, destinations, hash algorithm, video still-frame mode, and report language.
+- Manual-only, daily, or weekly schedules.
+- Scheduled runs reuse the same scan, copy, verify, and report engine; there is no second copy pipeline.
+- Manual and scheduled tasks share a run lock, so two copy jobs never start at the same time.
+- Closing the main window keeps the app in the system tray by default so scheduled tasks keep running; preferences can switch to quit-on-close, and the tray menu can quit the app completely.
+- When a task finishes while the window is in the background, a system notification is sent; notifications can be disabled in preferences.
+- Every scheduled execution is written to normal task history, with the last completion time and the next run time preserved.
 
-### 增量快照
+### Incremental snapshots
 
-- 每次成功任务进入独立、不会被后续任务覆盖的快照目录。
-- 每个快照包含 `.lattice-snapshot.json` 清单，记录快照编号、源目录、相对路径、大小、内容指纹和媒体信息。
-- 同一源集合自动寻找上一份完整快照作为比较基线。
-- 同卷本地目标优先为未变化文件创建硬链接，避免重复写入数据。
-- 新文件和内容发生变化文件会完整写入；路径未变但内容变化会标记为“修改”。
-- 网络目标或文件系统不支持硬链接时，自动回退为完整复制。
-- 旧快照默认全部保留。只有用户显式开启保留策略并设置数量后，才会清理更早的快照。
-- HTML、PDF、Excel、JSON 和 CSV 报告记录新增、修改、复用、硬链接、复制回退和删除候选。
-- 未完成任务保留工作目录和断点文件，下一次任务仍可继续断点续传。
+- Every successful run goes into its own snapshot directory that later runs never overwrite.
+- Each snapshot contains a `.lattice-snapshot.json` manifest recording the snapshot id, source roots, relative paths, sizes, content fingerprints, and media information.
+- The same source set automatically finds its previous complete snapshot as the comparison baseline.
+- On same-volume local targets, unchanged files are hard-linked to avoid rewriting data.
+- New files and files whose content changed are written in full; a content change at an unchanged path is flagged as "modified".
+- Network targets, or file systems without hard-link support, automatically fall back to full copies.
+- Old snapshots are kept by default. Cleanup only happens when the user explicitly enables a retention policy and sets a count.
+- HTML, PDF, Excel, JSON, and CSV reports record added, modified, reused, hard-linked, copy-fallback, and deletion-candidate files.
+- Unfinished tasks keep their work directory and checkpoint files, so the next run can resume where it stopped.
 
-### 从快照恢复
+### Restore from snapshots
 
-- 在「恢复备份」中直接扫描备份目标、快照目录或 `.lattice-snapshot.json` 清单文件。
-- 自动列出所有来源集合的完整快照，按创建时间倒序排列。
-- 默认恢复整份快照，也可以从清单中搜索、分页并勾选部分文件。
-- 恢复到用户选定的目录，保持快照内部的相对结构；不会写回原始绝对路径。
-- 目标已存在同名文件时跳过并列入结果，绝不覆盖现有数据。
-- 恢复时可选择逐文件回读校验，并把修改时间还原为备份时的值。
-- 支持暂停、继续与取消；取消时保留已完成的文件，未完成文件不会留下临时文件。
-- 不保存恢复历史，也不修改源目录或快照本身。
+- "Restore" can scan a backup target, a snapshot directory, or a `.lattice-snapshot.json` manifest file directly.
+- Lists every complete snapshot across all source sets, newest first.
+- Restores the whole snapshot by default, or lets you search, page through, and select individual files from the manifest.
+- Restores into a directory you choose while keeping the snapshot's internal structure; original absolute paths are never written back.
+- Files that already exist at the destination are skipped and listed in the result — existing data is never overwritten.
+- Optional per-file read-back verification and restoration of the original modification times.
+- Pause, resume, and cancel are supported; cancelling keeps completed files and leaves no temporary files behind.
+- Restore history is not stored, and neither the sources nor the snapshot itself are modified.
 
-### 验证快照完整性
+### Snapshot integrity verification
 
-- 在「验证备份」中扫描备份目标、快照目录或 `.lattice-snapshot.json` 清单。
-- 只读地重新计算快照内每个文件的内容哈希，并与清单记录逐一比对，不会修改快照。
-- 覆盖 MD5、SHA-1 与 SHA-256 旧清单；新备份始终推荐 SHA-256。
-- 显示文件与字节进度、实时速度和预计剩余时间；支持暂停、继续与取消。
-- 按文件缺失、大小不一致、哈希不一致、无法读取、路径不安全、算法未知分类列出异常。
-- 验证结果不写入任务历史，也不会自动修复或替换损坏文件。
+- "Verify" can scan a backup target, a snapshot directory, or a `.lattice-snapshot.json` manifest.
+- Recomputes the content hash of every file in the snapshot read-only and compares it against the manifest; the snapshot is never modified.
+- Covers legacy MD5, SHA-1, and SHA-256 manifests; new backups always recommend SHA-256.
+- Shows file and byte progress, live speed, and estimated remaining time; supports pause, resume, and cancel.
+- Problems are grouped as missing file, size mismatch, hash mismatch, unreadable, unsafe path, or unknown algorithm.
+- Verify results are not written to task history, and corrupted files are never auto-repaired or replaced.
 
-### 原生远程传输
+### Native remote transfer
 
-- 独立 SFTP 客户端，不依赖系统挂载或外部 `sftp` 命令。
-- 独立 FTP / FTPS 客户端，支持普通 FTP、显式 TLS 和隐式 TLS。
-- 普通 FTP 在界面中明确标记为不安全协议。
-- 上传先写入远端 `.lattice-part` 临时文件，支持按远端文件大小继续传输。
-- 回读校验可选择 MD5、SHA-1 或 SHA-256；校验通过后才把临时文件重命名为正式文件。
-- 远端已存在同名文件时默认不覆盖；可先比对远端哈希并复用相同内容，或由用户显式允许覆盖。
-- 连接信息保存为非敏感配置；密码只写入 Windows Credential Manager、macOS Keychain 或 Linux Secret Service。
-- SFTP 支持固定 SHA-256 主机密钥指纹，避免无提示接受未知服务器。
-- FTPS 默认验证系统信任链；接受无效证书必须单独开启，并会持续显示风险提示。
+- Standalone SFTP client — no OS mounts and no external `sftp` binary.
+- Standalone FTP/FTPS client supporting plain FTP, explicit TLS, and implicit TLS.
+- Plain FTP is clearly marked as an insecure protocol in the UI.
+- Uploads first go to a remote `.lattice-part` temporary file and can resume based on the remote file size.
+- Read-back verification with MD5, SHA-1, or SHA-256; the temporary file is renamed to its final name only after verification passes.
+- Existing remote files are not overwritten by default; the remote hash can be compared first and identical content reused, or the user can explicitly allow overwriting.
+- Connection profiles are stored without secrets; passwords go only to Windows Credential Manager, macOS Keychain, or Linux Secret Service.
+- SFTP supports pinned SHA-256 host-key fingerprints, so unknown servers are never accepted silently.
+- FTPS validates the system trust chain by default; accepting invalid certificates requires a separate opt-in and keeps showing a risk warning.
 
-### 长时间传输稳定性
+### Long-transfer stability
 
-- 大文件采用流式分块复制，不会一次性载入内存。
-- 每 256 MB 写入断点信息。
-- 中断后保留 `.lattice-part` 临时文件，可继续断点续传。
-- 每个文件最多自动重试 3 次。
-- 成功写入并完成可选校验后，才将临时文件改成正式文件名。
-- 同名但内容不同的目标文件不会自动覆盖，而是记录为冲突。
+- Large files are streamed in chunks and never loaded into memory at once.
+- Checkpoint information is written every 256 MB.
+- Interrupted runs keep their `.lattice-part` file and resume where they stopped.
+- Up to 3 automatic retries per file.
+- A temporary file is renamed to its final name only after a successful write and the optional verification pass.
+- An existing file with the same name but different content is recorded as a conflict instead of being overwritten.
 
-### 完整性验证
+### Integrity verification
 
-- 可以关闭复制后校验以缩短任务时间。
-- 可以选择 MD5、SHA-1 或 SHA-256。
-- 开启校验后，会回读目标文件并比较完整内容哈希。
-- 重要归档建议使用 SHA-256。
+- Post-copy verification can be disabled to shorten runs.
+- Choose MD5, SHA-1, or SHA-256.
+- With verification enabled, the destination file is read back and its full content hash is compared.
+- SHA-256 is recommended for important archives.
 
-### 媒体信息与静帧
+### Media metadata and still frames
 
-- 内置 FFmpeg/FFprobe，不依赖用户预装媒体解析工具。
-- 读取视频、音频、图像、轨道、时长、分辨率、编码、码率和标签。
-- 支持单帧、5 帧连贯静帧和 10 帧连贯静帧。
-- 多帧模式会从视频有效时长内随机选择起点，连续截取一小段画面。
-- HTML 和 PDF 使用完整缩略图网格，不裁切画面。
-- Excel 和 CSV 报告记录帧序列文件。
+- FFmpeg/FFprobe are bundled; no user-installed media tooling is required.
+- Reads video, audio, and image format, tracks, duration, resolution, codec, bit rate, and tags.
+- Single-frame, 5-frame, and 10-frame still sequences.
+- Multi-frame modes pick a random start within the effective duration and capture a continuous run of frames.
+- HTML and PDF reports use the full thumbnail grid without cropping.
+- Excel and CSV reports list frame-sequence files.
 
-### 完整报告
+### Complete reports
 
-每个目标生成五种报告：
+Five report formats are generated for every destination:
 
-- `HTML`：适合浏览器查看。
-- `PDF`：A4 横向，适合打印和归档。
-- `Excel`：适合筛选和二次统计。
-- `JSON`：适合自动化处理。
-- `CSV`：适合导入其他工具。
+- `HTML` — for viewing in a browser.
+- `PDF` — A4 landscape, for printing and archiving.
+- `Excel` — for filtering and secondary analysis.
+- `JSON` — for automation.
+- `CSV` — for importing into other tools.
 
-报告包含内容指纹、快照对比、新增/修改/复用/删除候选、冲突、失败、重试、断点续传、速度和媒体信息。应用界面与报告模板均支持简体中文、English、Français、Русский、한국어和العربية，并可独立选择。
+Reports include content fingerprints, snapshot comparison, added/modified/reused/deletion-candidate files, conflicts, failures, retries, resumptions, speeds, and media information. Both the application UI and the report templates support Chinese, English, French, Russian, Korean, and Arabic, selected independently.
 
-## 界面
+## Interface
 
-- 中文、English、Français、Русский、한국어和العربية界面切换。
-- 六种报告语言，覆盖 HTML、PDF、Excel、CSV 和 JSON。
-- 阿拉伯语界面和 HTML/Excel 报告使用从右到左排版；路径与内容指纹保持从左到右。
-- 扫描、复制和远程上传进度使用当前语言展示阶段、文件数、容量、速度、百分比和预计剩余时间。
-- 文件数、目标数、任务数和时长使用本地复数规则与数字格式；路径、哈希、网络地址保持 LTR。
-- `Lattice` 彩色分区主题。
-- `Terminal` 终端主题：黑底荧光绿、等宽字体、绿色线框和 CRT 扫描线。
-- 算法选择、当前哈希、备份目标和报告入口集中展示。
-- 任务历史和媒体选项都有独立区块。
+- UI languages: Chinese, English, French, Russian, Korean, and Arabic.
+- Six report languages covering HTML, PDF, Excel, CSV, and JSON.
+- The Arabic UI and HTML/Excel reports use right-to-left layout; paths and content fingerprints stay left-to-right.
+- Scan, copy, and remote-upload progress show the phase, file count, bytes, speed, percentage, and estimated remaining time in the current language.
+- File, destination, task, and duration counts use local plural rules and number formats; paths, hashes, and network addresses stay LTR.
+- `Lattice` layered color theme.
+- `Terminal` theme: black background, phosphor green, monospace font, green wireframes, and CRT scan lines.
+- Algorithm selection, current hash, backup destinations, and report access are grouped together.
+- Task history and media options each have their own section.
 
-## 平台与协议
+## Platforms and protocols
 
-| 平台 / 协议 | 状态 |
+| Platform / protocol | Status |
 | --- | --- |
-| Windows 10 / 11 | 主要发布平台，已测试 |
-| macOS | 源码构建支持，实验性 |
-| Linux | 源码构建支持，实验性 |
-| SMB 2/3、Windows UNC、映射盘 | 已支持 |
-| macOS Finder 挂载、Linux GVFS | 已支持 |
-| AFP / NFS / WebDAV | 通过系统挂载支持 |
-| SFTP | 已支持原生客户端、密码凭据库、断点续传和远端回读校验 |
-| FTPS 显式 TLS | 已支持原生客户端、证书验证、续传和回读校验 |
-| FTPS 隐式 TLS | 已支持原生客户端、证书验证、续传和回读校验 |
-| FTP | 已支持原生客户端；协议不加密，界面明确标记为不安全 |
-| 百度网盘 / 夸克 / 115 / 阿里云盘 | 可通过客户端同步目录使用；尚未接入官方 OAuth |
+| Windows 10 / 11 | Primary release platform, tested |
+| macOS | Source build, experimental |
+| Linux | Source build, experimental |
+| SMB 2/3, Windows UNC, mapped drives | Supported |
+| macOS Finder mounts, Linux GVFS | Supported |
+| AFP / NFS / WebDAV | Supported through OS mounts |
+| SFTP | Native client with password credentials, resumable uploads, and remote read-back verification |
+| FTPS explicit TLS | Native client with certificate validation, resume, and read-back verification |
+| FTPS implicit TLS | Native client with certificate validation, resume, and read-back verification |
+| FTP | Native client; the protocol is unencrypted and clearly marked as insecure in the UI |
+| Baidu Netdisk / Quark / 115 / Aliyun Drive | Usable through the client's local sync folder; no official OAuth integration yet |
 
-网盘和远程协议不会使用非官方私有接口。正式 API 直连需要依次完成开放平台申请、应用审核、OAuth 授权和 Token 刷新。
+Cloud-drive and remote protocols never use unofficial private APIs. Direct official API integration requires, in order: an open-platform application, app review, OAuth authorization, and token refresh.
 
-## 升级
+## Upgrading
 
-未配置更新清单的开发构建采用关闭程序后覆盖安装的方式升级。Windows 覆盖安装、
-macOS 替换应用和 Linux 包升级时，只要继续使用应用标识 `com.lattice.backup`，
-界面设置、任务模板和历史记录通常会保留；备份目标、快照和报告位于用户选择的目录，
-不会因程序升级被删除。
+Development builds without a configured update manifest are upgraded by installing over the previous version. With the Windows installer, a macOS app replacement, or a Linux package upgrade, UI settings, task templates, and history are usually preserved as long as the application identifier `com.lattice.backup` stays the same; backup destinations, snapshots, and reports live in folders you chose and are never deleted by an application upgrade.
 
-升级前请等待或取消正在运行的任务，并保留上一版安装包以便回退。完整说明见
-[docs/UPGRADING.md](docs/UPGRADING.md)。不要在卸载时勾选删除应用数据，除非确定
-不再需要本地任务模板和历史。
+Before upgrading, wait for running tasks to finish or cancel them, and keep the previous installer in case you need to roll back. Full instructions are in [docs/UPGRADING.md](docs/UPGRADING.md). Do not tick "delete application data" during uninstall unless you are sure you no longer need local task templates and history.
 
-0.8.5 及更早的版本没有内置更新端点，需要手动安装一次 0.8.6 或更新版本；
-之后的版本可以直接在应用内更新。安装包同时发布在
-[Gitee Releases](https://gitee.com/max-zzz99/lattice-backup/releases)，国内用户
-可以直接下载手动升级；应用内自动更新清单目前读取 GitHub 发布页。
+Versions 0.8.5 and earlier have no built-in update endpoint, so 0.8.6 or later must be installed manually once; later versions can update from inside the application. Installers are also published on [Gitee Releases](https://gitee.com/max-zzz99/lattice-backup/releases) for users in mainland China. Release builds with an updater configuration check for new versions at most once a day. Downloading and installing always require user confirmation, and updates are never installed while a scan, backup, or upload is running. The in-app updater tries the GitHub manifest first and automatically falls back to the Gitee mirror when GitHub is unreachable. Development builds without an update server show "update server not configured". Release configuration is documented in [docs/UPDATES.md](docs/UPDATES.md).
 
-带 Updater 配置的正式发布版会每天最多自动检查一次新版本。下载和安装始终需要
-用户确认；扫描、备份或上传期间不会安装更新。应用内更新会依次尝试 GitHub 与
-Gitee 的更新清单，GitHub 不可达时自动回退到 Gitee 镜像。开发构建未配置更新
-服务器时会显示“尚未配置更新服务器”。发布配置见 [docs/UPDATES.md](docs/UPDATES.md)。
+## Data safety principles
 
-## 数据安全原则
+- Runs locally; never uploads files; contains no telemetry.
+- Scanning only reads source files.
+- Backups never modify, move, or delete source files.
+- Unknown conflicts are never overwritten automatically.
+- Network credentials are managed by the operating system; the app never stores passwords itself.
+- Reports are saved to a `.lattice-reports` directory in each destination.
+- Disabling post-copy verification speeds things up but cannot detect corruption where size matches and content differs.
 
-- 本地运行，不上传文件，不包含遥测。
-- 扫描只读取源文件。
-- 备份不会修改、移动或删除源文件。
-- 未知冲突不会自动覆盖。
-- 网络凭据由操作系统管理，应用不保存密码。
-- 报告保存在每个目标的 `.lattice-reports` 目录。
-- 关闭复制后校验会提高速度，但无法发现“大小相同、内容不同”的损坏。
+This is not a system-imaging or bare-metal restore tool. The default goal is file-content backup; ACLs, extended attributes, system state, and special-file metadata are not covered by the current full-backup promise.
 
-这不是系统镜像或裸机恢复工具。默认目标是文件内容备份；ACL、扩展属性、系统状态和特殊文件元数据不在当前完整备份承诺内。
+## Large-file stability test
 
-## 大文件稳定性测试
+The project includes a manual large-file stress test where you can choose the file size and target disk. It creates its own temporary directories and deletes the source file, destination copy, and intermediate files when finished.
 
-项目包含一个手动大文件压力测试，可选择文件大小和目标磁盘。测试会自动创建独立临时目录，并在结束后删除源文件、目标副本和中间文件。
-
-| 文件大小 | 扫描耗时 | 复制与回读校验 | 有效吞吐 | 结果 |
+| File size | Scan time | Copy + read-back verify | Effective throughput | Result |
 |---|---:|---:|---:|---|
-| 1 GB | 6.23 秒 | 10.64 秒 | 96.22 MB/s | 通过 |
-| 10 GB | 1 分 19 秒 | 1 分 49 秒 | 93.83 MB/s | 通过 |
-| 100 GB | 8 分 42 秒 | 29 分 41 秒 | 57.51 MB/s | 通过 |
+| 1 GB | 6.23 s | 10.64 s | 96.22 MB/s | Pass |
+| 10 GB | 1 min 19 s | 1 min 49 s | 93.83 MB/s | Pass |
+| 100 GB | 8 min 42 s | 29 min 41 s | 57.51 MB/s | Pass |
 
-以上数据来自 Windows 测试机器，仅用于稳定性参考，不代表所有硬件配置。100 GB 测试期间进程内存保持在约 14 MB，确认使用流式处理。
+The figures above come from a Windows test machine and are for stability reference only; they do not represent every hardware configuration. During the 100 GB run the process stayed at about 14 MB of memory, confirming streaming behavior.
 
-PowerShell 手动测试示例：
+PowerShell example:
 
 ```powershell
 $env:LATTICE_STRESS_ROOT = Join-Path $env:TEMP "lattice-transfer-stress"
@@ -284,44 +269,43 @@ cargo test --release --manifest-path src-tauri/Cargo.toml `
   manual_large_file_stability -- --ignored --nocapture
 ```
 
-该测试默认会进行额外的源/目标哈希复算。特大文件可使用：
+The test performs an extra source/destination hash recomputation by default. For very large files you can skip it with:
 
 ```powershell
 $env:LATTICE_STRESS_SKIP_REHASH = "1"
 ```
 
-这会跳过多余的第三遍读取，但应用自身的复制后回读 SHA-256 校验仍然执行。
+This skips the additional third read pass, while the application's own post-copy SHA-256 read-back verification still runs.
 
-## 快速开始
+## Quick start
 
-### Windows 安装版
+### Windows installers
 
-[GitHub Releases](https://github.com/mengmax99/lattice-backup/releases) 与
-[Gitee Releases](https://gitee.com/max-zzz99/lattice-backup/releases) 同步提供：
+[GitHub Releases](https://github.com/mengmax99/lattice-backup/releases) and [Gitee Releases](https://gitee.com/max-zzz99/lattice-backup/releases) both provide:
 
-- NSIS 安装程序（`.exe`）。
-- MSI 安装程序（`.msi`），按 `zh-CN` 和 `en-US` 两种安装向导语言各生成一个。
-- 每个安装包各自的 `.sig` 签名文件；应用内更新在下载和安装前用它校验来源。
-- `latest.json`：自动更新清单，记录最新版本号、双语更新说明和安装包下载地址。
-- `checksums.txt`：上述安装包的 SHA-256 校验值。
+- NSIS installers (`.exe`).
+- MSI installers (`.msi`), one for each installer wizard language: `zh-CN` and `en-US`.
+- A separate `.sig` signature file for every installer; the in-app updater verifies the source before downloading and installing.
+- `latest.json`: the update manifest with the latest version, bilingual release notes, and installer download URLs.
+- `checksums.txt`: SHA-256 checksums for all installers above.
 
-当前开发版要求 Windows 10/11 x64。
+The current development build requires Windows 10/11 x64.
 
-### 从源码运行
+### Run from source
 
-前置依赖：
+Prerequisites:
 
 - Node.js 20+
 - Rust stable
-- Tauri 2 对应平台依赖
-- Windows：Visual Studio C++ Build Tools 与 WebView2
-- macOS：Xcode Command Line Tools
-- Linux：WebKitGTK 4.1 等 Tauri 系统依赖
+- The platform dependencies for Tauri 2
+- Windows: Visual Studio C++ Build Tools and WebView2
+- macOS: Xcode Command Line Tools
+- Linux: WebKitGTK 4.1 and the other Tauri system dependencies
 
 ```bash
 # GitHub
 git clone https://github.com/mengmax99/lattice-backup.git
-# 或 Gitee 国内镜像
+# or the Gitee mirror
 git clone https://gitee.com/max-zzz99/lattice-backup.git
 cd lattice-backup
 npm ci
@@ -329,7 +313,7 @@ npm run prepare:media
 npm run app
 ```
 
-### 构建发布包
+### Build release packages
 
 ```bash
 npm ci
@@ -338,163 +322,137 @@ npm run build
 npm run tauri build
 ```
 
-Windows 需要 MSVC 工具链，也可以直接运行 `scripts/build.ps1`。macOS 和 Linux
-可以运行 `scripts/build-macos.sh`、`scripts/build-linux.sh`。正式分发前，
-macOS 仍需 Developer ID 签名和公证，Windows 建议进行代码签名。
+Windows requires the MSVC toolchain; you can also run `scripts/build.ps1` directly. On macOS and Linux, run `scripts/build-macos.sh` and `scripts/build-linux.sh`. Before official distribution, macOS still needs Developer ID signing and notarization, and Windows is recommended to be code-signed.
 
-## 测试
+## Testing
 
 ```bash
 npm run build
 cargo test --manifest-path src-tauri/Cargo.toml
 ```
 
-常规测试覆盖：
+The regular suite covers:
 
-- 内容哈希和查重。
-- 多目标复制。
-- SHA-256 回读校验。
-- 断点续传。
-- 映射盘和 UNC 路径分类。
-- 音视频元数据。
-- 单帧和多帧报告。
-- HTML、PDF、Excel、JSON、CSV 报告生成。
-- 快照发现与恢复：整份/勾选恢复、跳过已存在文件、复制后校验、修改时间还原与取消。
+- Content hashing and deduplication.
+- Multi-destination copy.
+- SHA-256 read-back verification.
+- Resumable transfers.
+- Mapped-drive and UNC path classification.
+- Audio/video metadata.
+- Single-frame and multi-frame reports.
+- HTML, PDF, Excel, JSON, and CSV report generation.
+- Snapshot discovery and restore: whole/selected restore, skipping existing files, post-copy verification, timestamp restoration, and cancellation.
 
-大文件压力测试标记为 ignored，不会拖慢日常 CI，需要显式执行。
+The large-file stress test is marked `ignored` so it never slows down regular CI; run it explicitly.
 
-## 项目结构
+## Project structure
 
 ```text
 .
-├─ src/                         React 界面、六语言和双主题
+├─ src/                         React UI, six languages, two themes
 ├─ src-tauri/
-│  ├─ src/                      扫描、复制、校验、媒体与报告后端
-│  ├─ resources/                字体、FFmpeg/FFprobe 与许可证
-│  └─ tauri.conf.json           Tauri 打包配置
-├─ vendor/genpdf/               PDF 排版依赖
-├─ docs/                        架构、开源发布与云服务接入说明
-├─ scripts/                     可移植开发、媒体准备与构建脚本
+│  ├─ src/                      Scan, copy, verify, media, and report backend
+│  ├─ resources/                Fonts, FFmpeg/FFprobe, and licenses
+│  └─ tauri.conf.json           Tauri packaging configuration
+├─ vendor/genpdf/               PDF layout dependency
+├─ docs/                        Architecture, open-source release, and cloud integration docs
+├─ scripts/                     Portable dev, media preparation, and build scripts
 └─ package.json
 ```
 
-## 已知限制
+## Known limitations
 
-- macOS 和 Linux 尚未达到 Windows 发布版测试覆盖。
-- 原生远程客户端当前使用密码认证；SSH 私钥认证尚未加入。
-- 网盘尚未接入官方 OAuth API。
-- 计划任务要求应用保持运行；当前不安装常驻系统服务。
-- 硬链接复用仅在目标文件系统支持硬链接时生效，否则会完整复制。
-- 当前每次任务仍会完整扫描源目录；尚未提供跨任务的文件元数据快速索引缓存。
-- 没有 iPhone/iPad 系统级备份。
-- 恢复以文件为单位：空目录、ACL 与扩展属性不会重建。
-- 当前不是系统镜像、裸机恢复或数据库一致性备份工具。
+- macOS and Linux have not reached the test coverage of the Windows release.
+- Native remote clients currently use password authentication; SSH private-key authentication is not implemented yet.
+- Cloud drives are not yet integrated through official OAuth APIs.
+- Scheduled tasks require the application to keep running; no persistent system service is installed.
+- Hard-link reuse only works on file systems that support hard links; otherwise files are copied in full.
+- Every run still scans the source tree completely; there is no fast cross-task metadata index cache yet.
+- No iPhone/iPad system-level backup.
+- Restore works per file: empty directories, ACLs, and extended attributes are not recreated.
+- Not a system-imaging, bare-metal restore, or database-consistent backup tool.
 
-## 路线图
+## Roadmap
 
-- Windows 安装包的 Authenticode 代码签名。
-- 原生远程客户端的 SSH 私钥认证和并发流调优。
-- 官方网盘 OAuth 接入。
-- 跨任务增量索引缓存。
-- 更强的特殊文件元数据处理。
+- Authenticode code signing for Windows installers.
+- SSH private-key authentication and concurrency tuning for the native remote clients.
+- Official cloud-drive OAuth integrations.
+- Cross-task incremental index caching.
+- Stronger handling of special-file metadata.
 
-当前开发与测试资源集中在 Windows 发布版。macOS 与 Linux 的发布构建、Developer ID
-签名和公证暂不安排。
+Development and testing resources are currently focused on the Windows release. macOS and Linux release builds, Developer ID signing, and notarization are not planned for now.
 
-## 参与贡献
+## Contributing
 
-欢迎在 [GitHub Issues](https://github.com/mengmax99/lattice-backup/issues) 或
-[Gitee Issues](https://gitee.com/max-zzz99/lattice-backup/issues) 提交问题、复现步骤和稳定性测试结果。
+Report issues, reproduction steps, and stability test results on [GitHub Issues](https://github.com/mengmax99/lattice-backup/issues) or [Gitee Issues](https://gitee.com/max-zzz99/lattice-backup/issues).
 
-提交 Pull Request 时请遵循：
+When submitting a pull request, please follow these rules:
 
-1. 不破坏源文件只读原则。
-2. 不引入静默覆盖或静默删除。
-3. 新路径、复制或校验逻辑必须附带回归测试。
-4. 不提交网络密码、访问令牌、用户路径或未脱敏日志。
-5. 提交前运行前端构建和 Rust 测试。
-6. 第三方组件必须保留许可证和来源说明。
+1. Do not break the read-only principle for source files.
+2. Do not introduce silent overwrites or silent deletions.
+3. New path, copy, or verification logic must come with regression tests.
+4. Do not commit network passwords, access tokens, personal paths, or unredacted logs.
+5. Run the frontend build and Rust tests before submitting.
+6. Third-party components must keep their licenses and attribution.
 
-## 开源原则
+## Open-source principles
 
-- 本地优先。
-- 无遥测。
-- 用户可以验证每一个成功写入的文件。
-- 迁移、冲突和失败必须明确可见。
-- 许可证和第三方来源必须透明。
-- 不用非官方接口冒充云盘官方集成。
+- Local-first.
+- No telemetry.
+- Users can verify every successfully written file.
+- Migrations, conflicts, and failures must be plainly visible.
+- Licenses and third-party provenance must be transparent.
+- No unofficial APIs pretending to be official cloud-drive integrations.
 
-## 开源组件与致谢
+## Open-source components and credits
 
-本项目并非所有代码都由项目作者从零编写。应用建立在 Tauri、React、Rust
-开源生态之上，并包含公开第三方代码；这些组件的版权归各自作者所有。
+Not all code in this project was written from scratch by the project author. The application builds on the open-source Tauri, React, and Rust ecosystems and includes public third-party code; copyrights for those components belong to their respective authors.
 
-本地内置的 `vendor/genpdf` 来自 **genpdf 0.2.0**，原作者为 Robin Krahl
-及贡献者，使用 Apache-2.0 或 MIT 许可证。媒体功能使用 FFmpeg / FFprobe，
-PDF 字体使用 Noto Sans、Vazirmatn 和 Nanum Gothic 等开源字体。
+The bundled `vendor/genpdf` comes from **genpdf 0.2.0** by Robin Krahl and contributors, under the Apache-2.0 or MIT license. Media features use FFmpeg/FFprobe, and PDF fonts use open-source families including Noto Sans, Vazirmatn, and Nanum Gothic.
 
-完整来源、作者、许可证和感谢名单见
-[`ACKNOWLEDGEMENTS.md`](ACKNOWLEDGEMENTS.md) 与
-[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。
+Full provenance, authors, licenses, and acknowledgements are listed in [`ACKNOWLEDGEMENTS.md`](ACKNOWLEDGEMENTS.md) and [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
-## 许可证
+## License
 
-Lattice Backup 采用 **GNU AGPL v3.0 or later** 发布，完整文本见
-[`LICENSE`](LICENSE)。如果修改后的版本通过网络向用户提供服务，需要按 AGPL
-第 13 条向这些用户提供对应源代码。
+Lattice Backup is released under **GNU AGPL v3.0 or later**; the full text is in [`LICENSE`](LICENSE). If a modified version is offered to users over a network, the corresponding source code must be provided to those users under AGPL section 13.
 
-无法遵守 AGPL 或需要闭源商业分发的组织，可以另行申请
-[商业授权](COMMERCIAL_LICENSE.md)。第三方组件和分发义务见
-[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。
+Organizations that cannot comply with the AGPL and need closed-source commercial distribution can request a separate [commercial license](COMMERCIAL_LICENSE.md). Third-party components and distribution obligations are listed in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
-当前发布包内置的 `ffmpeg-static` 是启用 GPL 组件的 FFmpeg 构建，继续遵守其
-原有 GPL 条款；项目主体使用 AGPL-3.0-or-later，两者可以兼容分发。
+The `ffmpeg-static` build bundled with current release packages enables GPL components and keeps its original GPL terms; the project itself is AGPL-3.0-or-later, and the two can be distributed together.
 
-AGPL 的效力与代码托管平台无关。无论发布在 GitHub、Gitee 还是自有服务器，
-只要保留完整许可证、源代码和必要署名，项目就继续按 AGPL 授权；Gitee 的平台
-服务条款不会替代项目的开源许可证。
+AGPL applies regardless of where the code is hosted. Whether published on GitHub, Gitee, or your own server, the project stays under the AGPL as long as the full license, source code, and attribution are preserved; Gitee's platform terms do not replace the project's open-source license.
 
-## 赞助与支持
+## Sponsorship and support
 
-如果 Lattice Backup 对你有帮助，可以自愿赞助项目的持续开发和跨平台测试。
-赞助不代表购买商业授权或优先技术支持；商业授权仍以单独书面协议为准。
+If Lattice Backup helps you, you can voluntarily sponsor its continued development and cross-platform testing. Sponsorship does not purchase a commercial license or priority support; commercial licensing is handled by a separate written agreement.
 
 <p align="center">
-  <img src="assets/sponsor/wechat-pay-qr.jpg" width="170" alt="微信支付赞助收款码">
+  <img src="assets/sponsor/wechat-pay-qr.jpg" width="170" alt="WeChat Pay sponsorship QR code">
   &nbsp;&nbsp;&nbsp;
-  <img src="assets/sponsor/alipay-qr.jpg" width="170" alt="支付宝赞助收款码">
+  <img src="assets/sponsor/alipay-qr.jpg" width="170" alt="Alipay sponsorship QR code">
   &nbsp;&nbsp;&nbsp;
-  <img src="assets/sponsor/afdian-qr.jpg" width="170" alt="爱发电赞助二维码">
+  <img src="assets/sponsor/afdian-qr.jpg" width="170" alt="Afdian sponsorship QR code">
 </p>
 
-也可以通过[爱发电](https://afdian.com/u/06824dcc238011ef917852540025c377)赞助。
-完整说明、各平台二维码与收款安全提示见 [`SPONSOR.md`](SPONSOR.md)。
+You can also sponsor through [Afdian](https://afdian.com/u/06824dcc238011ef917852540025c377). Full details, QR codes for each platform, and payment safety notes are in [`SPONSOR.md`](SPONSOR.md).
 
-发布二进制包时仍需附带：
+When distributing binary packages, you must also include:
 
-- 根目录 `LICENSE`
+- The root `LICENSE`
 - `THIRD_PARTY_NOTICES.md`
-- `src-tauri/resources/licenses/` 中的全部 FFmpeg、FFprobe 和字体许可证
-- 与所发布 FFmpeg 构建对应的源码获取方式
+- All FFmpeg, FFprobe, and font licenses under `src-tauri/resources/licenses/`
+- Instructions for obtaining the source code of the FFmpeg build being distributed
 
-## 参与与安全
+## Community and security
 
-- [贡献指南](CONTRIBUTING.md)
-- [安全策略](SECURITY.md)
-- [隐私说明](PRIVACY.md)
-- [行为准则](CODE_OF_CONDUCT.md)
-- [开源组件与致谢](ACKNOWLEDGEMENTS.md)
-- [赞助与支持](SPONSOR.md)
-- [代码来源与质量审计](docs/CODE_AUDIT.md)
-- [架构说明](docs/ARCHITECTURE.md)
-- [诊断日志与问题反馈](docs/DIAGNOSTICS.md)
-- [开源发布清单](docs/OPEN_SOURCE_RELEASE.md)
-- [更新记录](CHANGELOG.md)
-
-## English summary
-
-Lattice Backup is a local-first, cross-platform backup utility focused on content deduplication, multi-destination writes, resumable large-file transfers, hash verification, media metadata, still-frame previews, and printable audit reports.
-
-The Windows build is the primary supported release. macOS and Linux source builds are available but still experimental. The UI supports Chinese, English, French, Russian, Korean, and Arabic. Reports are available as HTML, PDF, Excel, JSON, and CSV.
-
-The project contains no telemetry, never modifies source files, avoids automatic overwrite on conflicts, and includes native SFTP, explicit/implicit FTPS, and plain FTP clients with resumable uploads and read-back verification.
+- [Contributing guide](CONTRIBUTING.md)
+- [Security policy](SECURITY.md)
+- [Privacy statement](PRIVACY.md)
+- [Code of conduct](CODE_OF_CONDUCT.md)
+- [Open-source credits](ACKNOWLEDGEMENTS.md)
+- [Sponsorship and support](SPONSOR.md)
+- [Code provenance and quality audit](docs/CODE_AUDIT.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Diagnostic logs and issue reporting](docs/DIAGNOSTICS.md)
+- [Open-source release checklist](docs/OPEN_SOURCE_RELEASE.md)
+- [Changelog](CHANGELOG.md)
