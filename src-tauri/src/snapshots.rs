@@ -513,6 +513,9 @@ mod tests {
             skip_empty: false,
             duplicate_policy: DuplicatePolicy::Skip,
             hash_algorithm: HashAlgorithm::Sha256,
+            exclude_globs: Vec::new(),
+            skip_system_dirs: true,
+            max_file_size_bytes: None,
         };
         let (_, manifest) = scan_job(&request, Arc::new(AtomicBool::new(false)), |_| {}).unwrap();
         let workspace = prepare_workspace(&target, "", &manifest).unwrap();
@@ -547,6 +550,9 @@ mod tests {
             skip_empty: false,
             duplicate_policy: DuplicatePolicy::Skip,
             hash_algorithm: HashAlgorithm::Sha256,
+            exclude_globs: Vec::new(),
+            skip_system_dirs: true,
+            max_file_size_bytes: None,
         };
         let (_, manifest) = scan_job(&request, Arc::new(AtomicBool::new(false)), |_| {}).unwrap();
         let first = prepare_workspace(&target, "", &manifest).unwrap();

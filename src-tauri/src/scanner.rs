@@ -5,6 +5,7 @@ use crate::models::{
     DuplicateGroup, DuplicatePath, DuplicatePolicy, FileRecord, HashAlgorithm, RootRecord,
     ScanManifest, ScanProgress, ScanRequest, ScanSummary,
 };
+use globset::{GlobBuilder, GlobSet, GlobSetBuilder};
 use md5::Md5;
 use rayon::prelude::*;
 use sha1::Sha1;
@@ -21,6 +22,60 @@ use walkdir::{DirEntry, WalkDir};
 
 const HASH_BUFFER_SIZE: usize = 8 * 1024 * 1024;
 const PREVIEW_GROUPS: usize = 50;
+const SYSTEM_DIRS: &[&str] = &[
+    "$recycle.bin",
+    "system volume information",
+    ".trash",
+    ".trashes",
+    "#recycle",
+    "lost+found",
+    "@eadir",
+];
+
+struct ExcludeMatcher {
+    globs: GlobSet,
+}
+
+impl ExcludeMatcher {
+    fn is_match(&self, relative: &Path) -> bool {
+        let display = relative.to_string_lossy().replace('\\', "/");
+        if !display.is_empty() && self.globs.is_match(&display) {
+            return true;
+        }
+        relative
+            .file_name()
+            .map(|name| self.globs.is_match(name.to_string_lossy().as_ref()))
+            .unwrap_or(false)
+    }
+}
+
+fn build_exclude_matcher(patterns: &[String]) -> Result<Option<ExcludeMatcher>, String> {
+    let mut builder = GlobSetBuilder::new();
+    let mut any = false;
+    for pattern in patterns.iter().map(|pattern| pattern.trim()) {
+        if pattern.is_empty() {
+            continue;
+        }
+        let glob = GlobBuilder::new(pattern)
+            .case_insensitive(cfg!(windows))
+            .literal_separator(false)
+            .build()
+            .map_err(|error| format!("排除规则无效（{pattern}）：{error}"))?;
+        builder.add(glob);
+        any = true;
+    }
+    if !any {
+        return Ok(None);
+    }
+    builder
+        .build()
+        .map(|globs| Some(ExcludeMatcher { globs }))
+        .map_err(|error| format!("无法编译排除规则：{error}"))
+}
+
+fn is_system_dir(name: &str) -> bool {
+    SYSTEM_DIRS.contains(&name.to_ascii_lowercase().as_str())
+}
 
 pub fn scan_job(
     request: &ScanRequest,
@@ -77,12 +132,21 @@ pub fn scan_job(
     let mut pending: Vec<FileRecord> = Vec::new();
     let mut warnings = Vec::new();
     let mut seen_paths = HashSet::new();
+    let matcher = build_exclude_matcher(&request.exclude_globs)?;
 
     for root in &roots {
         let walker = WalkDir::new(&root.path)
             .follow_links(false)
             .into_iter()
-            .filter_entry(|entry| should_visit(entry, request.include_hidden));
+            .filter_entry(|entry| {
+                should_visit(
+                    entry,
+                    &root.path,
+                    request.include_hidden,
+                    request.skip_system_dirs,
+                    matcher.as_ref(),
+                )
+            });
 
         for result in walker {
             if cancel.load(Ordering::Relaxed) {
@@ -98,6 +162,16 @@ pub fn scan_job(
             if !entry.file_type().is_file() {
                 continue;
             }
+            let relative = match entry.path().strip_prefix(&root.path) {
+                Ok(relative) => relative.to_path_buf(),
+                Err(_) => continue,
+            };
+            if matcher
+                .as_ref()
+                .is_some_and(|matcher| matcher.is_match(&relative))
+            {
+                continue;
+            }
             let metadata = match entry.metadata() {
                 Ok(metadata) => metadata,
                 Err(error) => {
@@ -111,14 +185,16 @@ pub fn scan_job(
             if request.skip_empty && metadata.len() == 0 {
                 continue;
             }
+            if request
+                .max_file_size_bytes
+                .is_some_and(|max| metadata.len() > max)
+            {
+                continue;
+            }
             let path_key = normalized_path(entry.path());
             if !seen_paths.insert(path_key) {
                 continue;
             }
-            let relative = match entry.path().strip_prefix(&root.path) {
-                Ok(relative) => relative.to_path_buf(),
-                Err(_) => continue,
-            };
             let modified_unix_ms = metadata.modified().ok().and_then(|time| {
                 time.duration_since(UNIX_EPOCH)
                     .ok()
@@ -505,6 +581,7 @@ pub fn hash_file_with_pause_progress<F: FnMut(u64)>(
         HashAlgorithm::Md5 => digest_file::<Md5, F>(path, cancel, pause, progress),
         HashAlgorithm::Sha1 => digest_file::<Sha1, F>(path, cancel, pause, progress),
         HashAlgorithm::Sha256 => digest_file::<Sha256, F>(path, cancel, pause, progress),
+        HashAlgorithm::Xxh3 => xxh3_file(path, cancel, pause, progress),
     }
 }
 
@@ -512,11 +589,39 @@ fn digest_file<D: Digest, F: FnMut(u64)>(
     path: &Path,
     cancel: Option<&AtomicBool>,
     pause: Option<&AtomicBool>,
-    mut progress: F,
+    progress: F,
 ) -> Result<String, String> {
+    let mut hasher = D::new();
+    stream_file(path, cancel, pause, progress, |bytes| hasher.update(bytes))?;
+    let digest = hasher.finalize();
+    let mut encoded = String::with_capacity(digest.len() * 2);
+    for byte in digest {
+        use std::fmt::Write as _;
+        let _ = write!(encoded, "{byte:02x}");
+    }
+    Ok(encoded)
+}
+
+fn xxh3_file<F: FnMut(u64)>(
+    path: &Path,
+    cancel: Option<&AtomicBool>,
+    pause: Option<&AtomicBool>,
+    progress: F,
+) -> Result<String, String> {
+    let mut hasher = xxhash_rust::xxh3::Xxh3::new();
+    stream_file(path, cancel, pause, progress, |bytes| hasher.update(bytes))?;
+    Ok(format!("{:016x}", hasher.digest()))
+}
+
+pub(crate) fn stream_file<F: FnMut(u64), U: FnMut(&[u8])>(
+    path: &Path,
+    cancel: Option<&AtomicBool>,
+    pause: Option<&AtomicBool>,
+    mut progress: F,
+    mut update: U,
+) -> Result<(), String> {
     let file = File::open(path).map_err(|error| error.to_string())?;
     let mut reader = BufReader::with_capacity(HASH_BUFFER_SIZE, file);
-    let mut hasher = D::new();
     let mut buffer = vec![0_u8; HASH_BUFFER_SIZE];
     loop {
         while pause.is_some_and(|flag| flag.load(Ordering::Relaxed)) {
@@ -534,26 +639,37 @@ fn digest_file<D: Digest, F: FnMut(u64)>(
         if read == 0 {
             break;
         }
-        hasher.update(&buffer[..read]);
+        update(&buffer[..read]);
         progress(read as u64);
     }
-    let digest = hasher.finalize();
-    let mut encoded = String::with_capacity(digest.len() * 2);
-    for byte in digest {
-        use std::fmt::Write as _;
-        let _ = write!(encoded, "{byte:02x}");
-    }
-    Ok(encoded)
+    Ok(())
 }
 
-fn should_visit(entry: &DirEntry, include_hidden: bool) -> bool {
-    if entry.depth() == 0 || include_hidden {
+fn should_visit(
+    entry: &DirEntry,
+    root: &Path,
+    include_hidden: bool,
+    skip_system_dirs: bool,
+    matcher: Option<&ExcludeMatcher>,
+) -> bool {
+    if entry.depth() == 0 {
         return true;
     }
-    !entry
-        .file_name()
-        .to_str()
-        .is_some_and(|name| name.starts_with('.'))
+    let name = entry.file_name().to_string_lossy();
+    if !include_hidden && name.starts_with('.') {
+        return false;
+    }
+    if entry.file_type().is_dir() && skip_system_dirs && is_system_dir(&name) {
+        return false;
+    }
+    if let Some(matcher) = matcher {
+        if let Ok(relative) = entry.path().strip_prefix(root) {
+            if matcher.is_match(relative) {
+                return false;
+            }
+        }
+    }
+    true
 }
 
 fn sanitize_label(value: &str) -> String {
@@ -590,9 +706,15 @@ fn push_warning(warnings: &mut Vec<String>, message: String) {
 
 #[cfg(test)]
 mod tests {
-    use super::{hash_file, hash_file_with, hash_parallelism, sanitize_label};
-    use crate::models::HashAlgorithm;
+    use super::{
+        build_exclude_matcher, hash_file, hash_file_with, hash_parallelism, sanitize_label,
+        scan_job,
+    };
+    use crate::models::{DuplicatePolicy, HashAlgorithm, ScanRequest};
     use std::io::Write;
+    use std::path::Path;
+    use std::sync::atomic::AtomicBool;
+    use std::sync::Arc;
 
     #[test]
     fn hash_parallelism_stays_bounded() {
@@ -603,6 +725,51 @@ mod tests {
             .unwrap_or(4)
             .clamp(1, 8);
         assert_eq!(workers, expected);
+    }
+
+    #[test]
+    fn applies_exclusion_rules_during_scan() {
+        let directory = tempfile::tempdir().unwrap();
+        let root = directory.path();
+        std::fs::write(root.join("keep.txt"), b"keep").unwrap();
+        std::fs::write(root.join("skip.tmp"), b"tmp").unwrap();
+        std::fs::create_dir_all(root.join("cache")).unwrap();
+        std::fs::write(root.join("cache").join("deep.tmp"), b"deep").unwrap();
+        std::fs::create_dir_all(root.join("System Volume Information")).unwrap();
+        std::fs::write(
+            root.join("System Volume Information").join("index.bin"),
+            b"sys",
+        )
+        .unwrap();
+        std::fs::write(root.join("large.bin"), vec![7_u8; 2048]).unwrap();
+        let request = ScanRequest {
+            sources: vec![root.display().to_string()],
+            include_hidden: false,
+            skip_empty: true,
+            duplicate_policy: DuplicatePolicy::Skip,
+            hash_algorithm: HashAlgorithm::Sha256,
+            exclude_globs: vec!["*.tmp".into()],
+            skip_system_dirs: true,
+            max_file_size_bytes: Some(1024),
+        };
+        let (summary, manifest) =
+            scan_job(&request, Arc::new(AtomicBool::new(false)), |_| {}).unwrap();
+        let names = manifest
+            .files
+            .iter()
+            .map(|file| file.relative_path.display().to_string())
+            .collect::<Vec<_>>();
+        assert_eq!(summary.file_count, 1, "unexpected files: {names:?}");
+        assert!(names[0].ends_with("keep.txt"));
+    }
+
+    #[test]
+    fn rejects_invalid_exclude_patterns() {
+        assert!(build_exclude_matcher(&["[".into()]).is_err());
+        assert!(build_exclude_matcher(&["  ".into()]).unwrap().is_none());
+        let matcher = build_exclude_matcher(&["*.tmp".into()]).unwrap().unwrap();
+        assert!(matcher.is_match(Path::new("nested/file.tmp")));
+        assert!(!matcher.is_match(Path::new("nested/file.txt")));
     }
 
     #[test]
@@ -653,5 +820,17 @@ mod tests {
                 .len(),
             32
         );
+        let xxh3 = hash_file_with(&file, HashAlgorithm::Xxh3, None).unwrap();
+        assert_eq!(xxh3.len(), 16);
+        assert_eq!(
+            xxh3,
+            hash_file_with(&file, HashAlgorithm::Xxh3, None).unwrap()
+        );
+        assert_eq!(HashAlgorithm::from_digest(&xxh3), Some(HashAlgorithm::Xxh3));
+        assert_eq!(
+            HashAlgorithm::from_digest(&"a".repeat(64)),
+            Some(HashAlgorithm::Sha256)
+        );
+        assert_eq!(HashAlgorithm::from_digest("not-a-digest"), None);
     }
 }

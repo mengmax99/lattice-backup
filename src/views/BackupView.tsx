@@ -19,6 +19,7 @@ import {
   Download,
   FileCheck2,
   FileText,
+  Filter,
   Fingerprint,
   FolderOpen,
   FolderTree,
@@ -151,6 +152,7 @@ export function BackupWorkspace({
   onSettings,
   onScan,
   onBackup,
+  onAutoStartChange,
   onCancel,
   onCancelScan,
   backupPaused,
@@ -180,6 +182,7 @@ export function BackupWorkspace({
   onSettings: (settings: JobSettings) => void;
   onScan: () => void;
   onBackup: () => void;
+  onAutoStartChange: (value: boolean) => void;
   onCancel: () => void;
   onCancelScan: () => void;
   backupPaused: boolean;
@@ -263,6 +266,18 @@ export function BackupWorkspace({
     backupProgress && backupProgress.speedBytesPerSecond > 0
       ? (remainingBackupBytes / backupProgress.speedBytesPerSecond) * 1000
       : null;
+  const targetFreeSpace = targetProfiles.filter(
+    (profile) => profile.availableBytes !== null
+  );
+  const tightTargets = scanResult
+    ? targetFreeSpace.filter(
+        (profile) => (profile.availableBytes ?? 0) < scanResult.uniqueBytes
+      )
+    : [];
+  const leastFreeBytes =
+    targetFreeSpace.length > 0
+      ? Math.min(...targetFreeSpace.map((profile) => profile.availableBytes ?? 0))
+      : null;
 
   return (
     <div className="backup-workspace">
@@ -336,6 +351,57 @@ export function BackupWorkspace({
                 onChange={(value) => onSettings({ ...settings, skipEmpty: value })}
               />
             </div>
+            <details className="advanced-filters">
+              <summary>
+                <Filter size={14} /> 高级筛选
+                {settings.excludeGlobs.length > 0 && (
+                  <span className="filter-count">{settings.excludeGlobs.length}</span>
+                )}
+              </summary>
+              <label className="filter-field">
+                <span>排除规则（每行一条，支持 * 和 ? 通配符）</span>
+                <textarea
+                  rows={3}
+                  dir="ltr"
+                  placeholder={"*.tmp\nnode_modules\n**/cache/**"}
+                  value={settings.excludeGlobs.join("\n")}
+                  onChange={(event) =>
+                    onSettings({
+                      ...settings,
+                      excludeGlobs: event.target.value
+                        .split("\n")
+                        .map((line) => line.trim())
+                        .filter(Boolean)
+                    })
+                  }
+                  disabled={scanning || backingUp}
+                />
+              </label>
+              <div className="filter-row">
+                <label className="filter-field">
+                  <span>最大文件大小（MB，0 表示不限）</span>
+                  <input
+                    type="number"
+                    min={0}
+                    value={settings.maxFileSizeMb}
+                    onChange={(event) =>
+                      onSettings({
+                        ...settings,
+                        maxFileSizeMb: Math.max(0, Number(event.target.value) || 0)
+                      })
+                    }
+                    disabled={scanning || backingUp}
+                  />
+                </label>
+                <Toggle
+                  label="跳过系统目录"
+                  checked={settings.skipSystemDirs}
+                  onChange={(value) =>
+                    onSettings({ ...settings, skipSystemDirs: value })
+                  }
+                />
+              </div>
+            </details>
           </section>
         </section>
 
@@ -454,14 +520,15 @@ export function BackupWorkspace({
                 完整性核心 · 当前 {hashAlgorithmLabels[settings.hashAlgorithm]}
               </span>
             </div>
-            <p>查重和复制后校验共用。MD5 最快，SHA-1 较折中，SHA-256 完整性最强。</p>
+            <p>查重和复制后校验共用。XXH3 速度最快，SHA-256 完整性最强，MD5 与 SHA-1 仅用于兼容旧快照。</p>
           </div>
           <div className="segmented hash-segmented">
             {(
               [
                 ["md5", "MD5 · 128 位"],
                 ["sha1", "SHA-1 · 160 位"],
-                ["sha256", "SHA-256"]
+                ["sha256", "SHA-256"],
+                ["xxh3", "XXH3 · 64 位"]
               ] as Array<[HashAlgorithm, string]>
             ).map(([value, label]) => (
               <button
@@ -648,6 +715,14 @@ export function BackupWorkspace({
               <span>{settings.duplicatePolicy === "skip" ? "可节省" : "重复体积"}</span>
               <strong>{formatBytes(scanResult.duplicateBytes, language)}</strong>
             </div>
+            {leastFreeBytes !== null && (
+              <div>
+                <span>目标可用空间</span>
+                <strong className={tightTargets.length > 0 ? "accent" : ""}>
+                  {formatBytes(leastFreeBytes, language)}
+                </strong>
+              </div>
+            )}
             {scanResult.mediaCount > 0 && (
               <div>
                 <span>媒体文件</span>
@@ -668,6 +743,26 @@ export function BackupWorkspace({
               <Info size={15} />
               精确查重已完成，查看重复分组
             </button>
+          )}
+          {tightTargets.length > 0 && (
+            <div className="inline-note warning-note analysis-space-warning">
+              <AlertTriangle size={16} />
+              <span>
+                {translateUiText(
+                  "目标可用空间不足：以下目标剩余空间小于预计写入量。",
+                  language
+                )}{" "}
+                {tightTargets
+                  .map(
+                    (profile) =>
+                      `${basename(profile.path)} (${formatBytes(
+                        profile.availableBytes ?? 0,
+                        language
+                      )})`
+                  )
+                  .join(" · ")}
+              </span>
+            </div>
           )}
         </section>
       )}
@@ -752,6 +847,14 @@ export function BackupWorkspace({
             )}
           </div>
           <div className="action-buttons">
+            <label className="auto-backup-option">
+              <input
+                type="checkbox"
+                checked={settings.autoStartBackupAfterScan}
+                onChange={(event) => onAutoStartChange(event.target.checked)}
+              />
+              <span>扫描完成后自动开始备份</span>
+            </label>
             {scanResult && (
               <button className="secondary-button" onClick={onScan}>
                 <RefreshCw size={16} /> 重新扫描

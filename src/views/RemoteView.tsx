@@ -850,6 +850,7 @@ export function RemoteUploadDialog({
               <option value="sha256">SHA-256</option>
               <option value="sha1">SHA-1</option>
               <option value="md5">MD5</option>
+              <option value="xxh3">XXH3-64</option>
             </select>
           </label>
           <div className="remote-upload-toggles">

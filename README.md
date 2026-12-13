@@ -95,7 +95,8 @@ Lattice Backup is designed around these questions instead of being another featu
 
 - Recursive scanning of multiple directories.
 - Size pre-filtering first, then full-content hash comparison.
-- MD5, SHA-1, and SHA-256 support.
+- MD5, SHA-1, SHA-256, and XXH3-64 support.
+- Optional scan exclusions: glob patterns (`*.tmp`, `node_modules`), system-directory skipping, and a maximum file size.
 - Optionally skip duplicate content, or keep every duplicate path.
 - Scanning only reads source files; nothing is moved, renamed, or deleted.
 
@@ -103,6 +104,8 @@ Lattice Backup is designed around these questions instead of being another featu
 
 - Choose multiple local, external, or mounted network directories in one run.
 - Every destination is copied and verified independently.
+- The planned write size is compared with each target's free space before copying, and the page warns when space is tight.
+- A preference can start the backup and verification automatically when a scan finishes, removing the extra confirmation click.
 - Concurrency and buffer size are chosen automatically from the destination type.
 - Per-destination statistics: bytes written, files verified, failures, average speed, and elapsed time.
 
@@ -143,7 +146,11 @@ Lattice Backup is designed around these questions instead of being another featu
 
 - "Verify" can scan a backup target, a snapshot directory, or a `.lattice-snapshot.json` manifest.
 - Recomputes the content hash of every file in the snapshot read-only and compares it against the manifest; the snapshot is never modified.
-- Covers legacy MD5, SHA-1, and SHA-256 manifests; new backups always recommend SHA-256.
+- Covers legacy MD5, SHA-1, and SHA-256 manifests; new backups can use SHA-256 or XXH3-64.
+- Exports any complete snapshot as ASC MHL 2.0 (`ascmhl/NNNN_*.mhl` plus `ascmhl_chain.xml`), with per-file hashes, directory hashes, and root hashes for film and TV deliveries.
+- Verifies ASC MHL deliveries from Lattice or other tools: per-file comparison, recomputed directory and root hashes, and the C4 fingerprint recorded in the chain. Pick a snapshot on the Verify page to export, or choose any `.mhl` file to verify.
+- When a snapshot uses SHA-256, the export re-reads files and records MD5 and XXH64 instead (ASC MHL 2.0 has no SHA-256 element).
+- Compares any two snapshots of the same target and lists added, modified, and removed files with sizes before you restore.
 - Shows file and byte progress, live speed, and estimated remaining time; supports pause, resume, and cancel.
 - Problems are grouped as missing file, size mismatch, hash mismatch, unreadable, unsafe path, or unknown algorithm.
 - Verify results are not written to task history, and corrupted files are never auto-repaired or replaced.
@@ -172,9 +179,9 @@ Lattice Backup is designed around these questions instead of being another featu
 ### Integrity verification
 
 - Post-copy verification can be disabled to shorten runs.
-- Choose MD5, SHA-1, or SHA-256.
+- Choose MD5, SHA-1, SHA-256, or XXH3-64.
 - With verification enabled, the destination file is read back and its full content hash is compared.
-- SHA-256 is recommended for important archives.
+- SHA-256 is recommended for important archives; XXH3-64 is fastest for very large files.
 
 ### Media metadata and still frames
 
@@ -196,6 +203,9 @@ Five report formats are generated for every destination:
 - `CSV` — for importing into other tools.
 
 Reports include content fingerprints, snapshot comparison, added/modified/reused/deletion-candidate files, conflicts, failures, retries, resumptions, speeds, and media information. Both the application UI and the report templates support Chinese, English, French, Russian, Korean, and Arabic, selected independently.
+
+- An optional custom logo (PNG or JPG) is embedded in the HTML header and the PDF hero.
+- Task history can be searched by report ID, target path, or snapshot, and filtered by completion status and the last 7 or 30 days.
 
 ## Interface
 
@@ -328,20 +338,28 @@ Windows requires the MSVC toolchain; you can also run `scripts/build.ps1` direct
 
 ```bash
 npm run build
+npm run test:unit
 cargo test --manifest-path src-tauri/Cargo.toml
 ```
 
+`npm run test:unit` runs the Vitest suite over pure frontend logic (schedule math, settings normalization, and backup-time estimates); `npm test` runs the build, the unit tests, and the Rust suite together.
+
 The regular suite covers:
 
-- Content hashing and deduplication.
+- Content hashing and deduplication, including XXH3-64 and legacy MD5/SHA-1 manifests.
+- Scan exclusion rules (glob patterns, system directories, and the maximum file size).
 - Multi-destination copy.
 - SHA-256 read-back verification.
 - Resumable transfers.
 - Mapped-drive and UNC path classification.
 - Audio/video metadata.
 - Single-frame and multi-frame reports.
+- Custom report logo embedding in HTML and PDF.
 - HTML, PDF, Excel, JSON, and CSV report generation.
+- Snapshot comparison between two manifests.
+- ASC MHL 2.0 export and verification, including C4 encoding, Appendix G directory hashes checked against the official reference implementation, tamper detection, second-generation actions, and chain checks.
 - Snapshot discovery and restore: whole/selected restore, skipping existing files, post-copy verification, timestamp restoration, and cancellation.
+- Frontend schedule, normalization, and estimation logic (Vitest).
 
 The large-file stress test is marked `ignored` so it never slows down regular CI; run it explicitly.
 
@@ -350,8 +368,11 @@ The large-file stress test is marked `ignored` so it never slows down regular CI
 ```text
 .
 ├─ src/                         React UI, six languages, two themes
+├─ src/lib/domain.test.ts       Vitest tests for schedules, settings, and estimates
 ├─ src-tauri/
 │  ├─ src/                      Scan, copy, verify, media, and report backend
+│  ├─ src/diff.rs               Read-only snapshot comparison for the Verify page
+│  ├─ src/mhl.rs                ASC MHL 2.0 export and delivery verification
 │  ├─ resources/                Fonts, FFmpeg/FFprobe, and licenses
 │  └─ tauri.conf.json           Tauri packaging configuration
 ├─ vendor/genpdf/               PDF layout dependency

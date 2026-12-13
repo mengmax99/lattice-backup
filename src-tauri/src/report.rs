@@ -116,6 +116,7 @@ pub fn write_reports(
             verify_after_copy: document.verify_after_copy,
             media_frame_count: document.media_frame_count,
             report_language: document.report_language,
+            report_logo_path: document.report_logo_path,
         };
 
         let stem = format!("backup-report-{}", document.report_id);
@@ -262,6 +263,9 @@ fn render_html(document: &ReportDocument<'_>, thumbnail_count: usize) -> String 
         total_deleted_candidates,
         report_text(language, "个删除候选", "deleted candidates")
     );
+    let logo_markup = report_logo_data_uri(document.report_logo_path)
+        .map(|source| format!(r#"<img class="report-logo" alt="Logo" src="{source}">"#))
+        .unwrap_or_default();
 
     let _ = write!(
         html,
@@ -280,31 +284,58 @@ h1{{font-size:38px;line-height:1.15;margin:12px 0 10px;letter-spacing:-.03em}} h
 .header{{padding:28px 30px;background:linear-gradient(135deg,var(--dark),#07130f);color:#effbf6;border-radius:22px;box-shadow:0 18px 50px rgba(12,36,27,.13)}}
 .header h1{{margin-bottom:5px}} .header .eyebrow{{color:#68cfac}} .header .muted{{color:#8eaaa0}}
 .status{{display:inline-flex;padding:6px 12px;border-radius:999px;background:#d9f2ea;color:#086b56;font-weight:700}} .header .status{{background:rgba(93,218,174,.13);color:#8ae5c5;border:1px solid rgba(115,226,187,.18)}}
+.header-top{{display:flex;align-items:flex-start;justify-content:space-between;gap:26px}} .report-logo{{max-height:66px;max-width:220px;object-fit:contain;border-radius:12px;background:rgba(255,255,255,.94);padding:8px 10px;box-shadow:0 10px 24px rgba(0,0,0,.22)}}
 .grid{{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin:18px 0 0}} .card{{background:white;border:1px solid var(--line);border-radius:16px;padding:18px}}
 .header-grid .card{{background:rgba(255,255,255,.055);border-color:rgba(255,255,255,.09)}} .header-grid .label,.header-grid .muted{{color:#8fa99f}}
 .label{{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}} .value{{font-size:24px;font-weight:750;margin-top:7px}}
 table{{width:100%;border-collapse:collapse;background:white;border:1px solid var(--line);border-radius:14px;overflow:hidden}} th,td{{padding:11px 13px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}} th{{background:#eef5f2;font-size:11px;text-transform:uppercase;color:#53645f}} tr:last-child td{{border-bottom:0}}
 .ok{{color:var(--mint);font-weight:650}} .bad{{color:var(--warn);font-weight:650}} code{{font:12px ui-monospace,SFMono-Regular,Consolas,monospace;word-break:break-all}}
 .warnings{{background:#fff5ef;border:1px solid #f1d4c5;border-radius:16px;padding:18px 22px}}
-.media-grid{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}} .media-card{{background:white;border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 10px 30px rgba(20,40,32,.04)}}
-.media-visual{{position:relative;height:190px;background:radial-gradient(circle at 50% 20%,#28483d,#0b1713);display:flex;align-items:center;justify-content:center;overflow:hidden;padding:10px}}
-.media-visual img{{width:100%;height:100%;object-fit:contain;display:block;border-radius:7px;background:rgba(0,0,0,.18)}} .media-visual.sequence{{height:166px;padding:34px 10px 10px}} .frame-grid{{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:5px;width:100%;height:100%}} .frame-grid.frames-10{{grid-template-columns:repeat(5,minmax(0,1fr))}} .frame-grid figure{{position:relative;min-width:0;margin:0;overflow:hidden;background:#07110e;border:1px solid rgba(130,211,185,.2);border-radius:5px}} .frame-grid img{{width:100%;height:100%;object-fit:contain;border-radius:0}} .frame-grid figcaption{{position:absolute;right:3px;bottom:3px;padding:1px 4px;color:#d6f7eb;font:9px/1.3 ui-monospace,Consolas,monospace;background:rgba(4,15,11,.72);border-radius:3px}} .frame-count{{position:absolute;right:10px;top:10px;padding:4px 7px;color:#c9f7e8;font-size:10px;background:rgba(5,18,13,.72);border-radius:5px}} .audio-placeholder{{color:#7edebd;text-align:center}} .audio-placeholder b{{display:block;font-size:45px;font-weight:500;margin-bottom:8px}}
-.kind{{position:absolute;left:12px;top:12px;padding:5px 8px;border-radius:6px;background:rgba(8,20,16,.72);color:#b9f1de;font-size:10px;letter-spacing:.08em;backdrop-filter:blur(8px)}}
-.media-body{{padding:17px 18px}} .media-body h3{{font-size:14px;margin:0 0 4px;word-break:break-all}} .media-path{{font-size:10px;color:var(--muted);word-break:break-all}}
-.facts{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:13px}} .fact{{padding:8px 10px;background:#f6f9f7;border-radius:8px}} .fact span{{display:block;font-size:9px;color:var(--muted)}} .fact strong{{font-size:11px;font-weight:650}}
+.media-stack{{display:flex;flex-direction:column;gap:18px}} .media-card{{display:grid;grid-template-columns:330px minmax(0,1fr);background:white;border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:0 14px 36px rgba(20,40,32,.06)}}
+.media-info{{display:flex;flex-direction:column;gap:10px;padding:22px 22px 20px;border-right:1px solid var(--line)}}
+.media-visual{{position:relative;display:flex;flex-direction:column;min-height:380px;padding:18px;background:linear-gradient(180deg,#f4f9f6,#eaf2ee)}}
+.frame-grid{{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));align-content:center;flex:1}}
+.frame-grid.frames-5{{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.frame-grid.frames-5 figure{{grid-column:span 2}}
+.frame-grid.frames-5 figure:nth-child(4){{grid-column:2/span 2}}
+.frame-grid.frames-5 figure:nth-child(5){{grid-column:4/span 2}}
+.frame-grid.frames-10{{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.frame-grid figure{{position:relative;margin:0;aspect-ratio:16/9;overflow:hidden;border-radius:10px;border:1px solid #dbe7e1;background:white;cursor:zoom-in;transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease;box-shadow:0 6px 16px rgba(16,44,35,.08)}}
+.frame-grid figure:hover{{transform:translateY(-2px);border-color:#9dcdb8;box-shadow:0 12px 26px rgba(16,44,35,.15)}}
+.frame-grid img{{width:100%;height:100%;object-fit:contain;display:block}}
+.frame-grid.single{{grid-template-columns:1fr;align-content:stretch}}
+.frame-grid.single figure{{aspect-ratio:auto;display:grid;place-items:center;padding:6px}}
+.frame-grid.single img{{width:auto;height:auto;max-width:100%;max-height:470px;border-radius:6px}}
+.frame-grid figcaption{{position:absolute;right:8px;bottom:8px;padding:2px 7px;color:#d6f7eb;font:11px/1.35 ui-monospace,Consolas,monospace;background:rgba(4,15,11,.72);border-radius:5px;pointer-events:none}}
+.media-badges{{display:flex;align-items:center;gap:8px;flex-wrap:wrap}}
+.frame-pill{{padding:4px 9px;border-radius:6px;background:#eef5f2;color:#53645f;font-size:10px;font-weight:650;letter-spacing:.04em}}
+.audio-placeholder{{color:#7edebd;text-align:center;margin:auto}} .audio-placeholder b{{display:block;font-size:45px;font-weight:500;margin-bottom:8px}}
+.kind{{display:inline-flex;align-self:flex-start;padding:4px 9px;border-radius:6px;background:#0f4935;color:#a9f0d7;font-size:10px;letter-spacing:.08em;font-weight:700}}
+.media-info h3{{font-size:16px;margin:0;word-break:break-all;line-height:1.35}} .media-path{{font-size:10px;color:var(--muted);word-break:break-all}}
+.facts{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:6px}} .fact{{padding:8px 10px;background:#f6f9f7;border-radius:8px}} .fact span{{display:block;font-size:9px;color:var(--muted)}} .fact strong{{font-size:11px;font-weight:650}}
+.lightbox{{position:fixed;inset:0;z-index:80;display:none;place-items:center;padding:34px;background:rgba(4,10,8,.93);backdrop-filter:blur(8px)}}
+.lightbox.open{{display:grid}}
+.lightbox figure{{margin:0;display:flex;flex-direction:column;align-items:center;gap:12px;max-width:94vw;max-height:92vh}}
+.lightbox img{{max-width:94vw;max-height:84vh;border-radius:10px;background:#07110e;box-shadow:0 30px 80px rgba(0,0,0,.55)}}
+.lightbox figcaption{{color:#cfe9df;font:12px/1.5 ui-monospace,Consolas,monospace;max-width:80vw;text-align:center;word-break:break-all}}
+.lb-btn{{position:fixed;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:1px solid rgba(207,233,223,.3);background:rgba(10,24,19,.65);color:#dff6ec;font-size:22px;line-height:1;cursor:pointer;display:grid;place-items:center}}
+.lb-btn:hover{{background:rgba(24,52,42,.9)}}
+.lb-prev{{left:18px}} .lb-next{{right:18px}} .lb-close{{top:18px;right:18px;transform:none}}
 .tags{{margin-top:11px;color:#5e7169;font-size:10px;line-height:1.7}} details{{margin-top:10px;font-size:10px;color:#61746b}} summary{{cursor:pointer;color:var(--mint);font-weight:650}} .streams{{margin:8px 0 0;padding-left:18px}}
 .filetable{{font-size:12px}} .filetable td:nth-child(2){{min-width:280px}}
 html[dir="rtl"] body{{direction:rtl}} html[dir="rtl"] th,html[dir="rtl"] td{{text-align:right}} html[dir="rtl"] .status,html[dir="rtl"] .kind{{direction:rtl}} html[dir="rtl"] code,html[dir="rtl"] .media-path{{direction:ltr;text-align:left;unicode-bidi:embed}}
-html[dir="rtl"] .fact strong,html[dir="rtl"] .tags{{unicode-bidi:plaintext}}
-@media(max-width:900px){{.grid{{grid-template-columns:repeat(2,1fr)}} .media-grid{{grid-template-columns:1fr}} h1{{font-size:30px}} .filetable{{display:block;overflow:auto}}}}
-@media print{{body{{background:#fff}} main{{max-width:none;padding:0}} .header{{box-shadow:none}} .media-card{{break-inside:avoid}} table{{break-inside:auto}} tr{{break-inside:avoid}}}}
+html[dir="rtl"] .fact strong,html[dir="rtl"] .tags{{unicode-bidi:plaintext}} html[dir="rtl"] .media-info{{border-right:0;border-left:1px solid var(--line)}}
+@media(max-width:900px){{.grid{{grid-template-columns:repeat(2,1fr)}} .media-card{{grid-template-columns:1fr}} .media-info{{border-right:0;border-bottom:1px solid var(--line)}} .frame-grid.frames-5,.frame-grid.frames-10{{grid-template-columns:repeat(2,minmax(0,1fr))}} .frame-grid.frames-5 figure,.frame-grid.frames-5 figure:nth-child(4),.frame-grid.frames-5 figure:nth-child(5){{grid-column:auto}} h1{{font-size:30px}} .filetable{{display:block;overflow:auto}}}}
+@media print{{body{{background:#fff}} main{{max-width:none;padding:0}} .header{{box-shadow:none}} .media-card{{break-inside:avoid}} .lightbox{{display:none!important}} table{{break-inside:auto}} tr{{break-inside:avoid}}}}
 </style>
 </head>
 <body><main>
 <section class="header">
+<div class="header-top"><div>
 <div class="eyebrow">Lattice Backup · Integrity Report</div>
 <h1>{report_heading}</h1>
 <p><span class="status">{status_label}</span> <span class="muted">{report_id_label} {report_id} · {hash_algorithm} {hash_label}</span></p>
+</div>{logo_markup}</div>
 <div class="grid header-grid">
 <div class="card"><div class="label">{copied_label}</div><div class="value">{copied}</div><div class="muted">{selected_files} {source_files_label} · {destinations} {targets_label}</div></div>
 <div class="card"><div class="label">{verified_label}</div><div class="value">{verified}</div><div class="muted">{per_file_label} {hash_algorithm} {compare_label}</div></div>
@@ -351,6 +382,7 @@ html[dir="rtl"] .fact strong,html[dir="rtl"] .tags{{unicode-bidi:plaintext}}
         media_count = document.scan.media_count,
         thumbnail_count = thumbnail_count,
         failed = total_failed,
+        logo_markup = logo_markup,
     );
 
     let _ = write!(
@@ -432,9 +464,10 @@ html[dir="rtl"] .fact strong,html[dir="rtl"] .tags{{unicode-bidi:plaintext}}
     }
 
     if !media_files.is_empty() {
+        let click_hint = report_text(language, "点击放大", "Click to enlarge");
         let _ = write!(
             html,
-            "<h2>{}</h2><div class=\"media-grid\">",
+            "<h2>{}</h2><div class=\"media-stack\">",
             report_text(language, "音视频与图像", "Media")
         );
         for file in media_files {
@@ -450,58 +483,26 @@ html[dir="rtl"] .fact strong,html[dir="rtl"] .tags{{unicode-bidi:plaintext}}
                 metadata.thumbnail_files.clone()
             };
             let sequence = frames.len() > 1;
-            let _ = write!(
-                html,
-                "<article class=\"media-card\"><div class=\"media-visual{}\">",
-                if sequence { " sequence" } else { "" }
-            );
-            let _ = write!(html, "<span class=\"kind\">{kind_label}</span>");
-            if !frames.is_empty() {
-                if sequence {
-                    let _ = write!(
-                        html,
-                        "<span class=\"frame-count\">{} {}</span><div class=\"frame-grid frames-{}\">",
-                        frames.len(),
-                        report_text(language, "帧连贯静帧", "consecutive frames"),
-                        frames.len()
-                    );
-                    for (frame_index, relative) in frames.iter().enumerate() {
-                        let source = relative.replace('\\', "/");
-                        let _ = write!(
-                            html,
-                            "<figure><img loading=\"lazy\" src=\"{}\" alt=\"{} {}\"><figcaption>{:02}</figcaption></figure>",
-                            escape_html(&source),
-                            report_text(language, "媒体连续静帧", "Consecutive media frame"),
-                            frame_index + 1,
-                            frame_index + 1
-                        );
-                    }
-                    html.push_str("</div>");
-                } else {
-                    let source = frames[0].replace('\\', "/");
-                    let _ = write!(
-                        html,
-                        "<img loading=\"lazy\" src=\"{}\" alt=\"{}\">",
-                        escape_html(&source),
-                        report_text(language, "媒体静帧", "Media still")
-                    );
-                }
-            } else {
-                html.push_str(&format!(
-                    "<div class=\"audio-placeholder\"><b>◉</b><span>{}</span></div>",
-                    report_text(language, "音频文件", "Audio file")
-                ));
-            }
-            html.push_str("</div><div class=\"media-body\">");
             let title = metadata.title.as_deref().unwrap_or_else(|| {
                 file.source_path
                     .rsplit(['/', '\\'])
                     .next()
                     .unwrap_or(report_text(language, "媒体文件", "Media file"))
             });
+            let badges = if sequence {
+                format!(
+                    "<div class=\"media-badges\"><span class=\"kind\">{kind_label}</span><span class=\"frame-pill\">{} {}</span></div>",
+                    frames.len(),
+                    report_text(language, "帧连贯静帧", "consecutive frames")
+                )
+            } else {
+                format!(
+                    "<div class=\"media-badges\"><span class=\"kind\">{kind_label}</span></div>"
+                )
+            };
             let _ = write!(
                 html,
-                "<h3>{}</h3><div class=\"media-path\">{}</div><div class=\"facts\">",
+                "<article class=\"media-card\"><div class=\"media-info\">{badges}<h3>{}</h3><div class=\"media-path\">{}</div><div class=\"facts\">",
                 escape_html(title),
                 escape_html(&display_path(&file.source_path))
             );
@@ -577,12 +578,12 @@ html[dir="rtl"] .fact strong,html[dir="rtl"] .tags{{unicode-bidi:plaintext}}
                         created,
                     );
                 }
-                media_fact(
-                    &mut html,
-                    report_text(language, "文件大小", "File size"),
-                    &format_bytes(file.size),
-                );
             }
+            media_fact(
+                &mut html,
+                report_text(language, "文件大小", "File size"),
+                &format_bytes(file.size),
+            );
             if let Some(audio) = &metadata.audio {
                 media_fact(
                     &mut html,
@@ -694,6 +695,44 @@ html[dir="rtl"] .fact strong,html[dir="rtl"] .tags{{unicode-bidi:plaintext}}
                 }
                 html.push_str("</ul></details>");
             }
+            html.push_str("</div><div class=\"media-visual\">");
+            if !frames.is_empty() {
+                if sequence {
+                    let _ = write!(html, "<div class=\"frame-grid frames-{}\">", frames.len());
+                    for (frame_index, relative) in frames.iter().enumerate() {
+                        let source = relative.replace('\\', "/");
+                        let caption = format!("{title} · {}/{}", frame_index + 1, frames.len());
+                        let _ = write!(
+                            html,
+                            "<figure data-full=\"{}\" data-caption=\"{}\" title=\"{}\"><img loading=\"lazy\" src=\"{}\" alt=\"{} {}\"><figcaption>{:02}</figcaption></figure>",
+                            escape_html(&source),
+                            escape_html(&caption),
+                            escape_html(click_hint),
+                            escape_html(&source),
+                            report_text(language, "媒体连续静帧", "Consecutive media frame"),
+                            frame_index + 1,
+                            frame_index + 1
+                        );
+                    }
+                    html.push_str("</div>");
+                } else {
+                    let source = frames[0].replace('\\', "/");
+                    let _ = write!(
+                        html,
+                        "<div class=\"frame-grid single\"><figure data-full=\"{}\" data-caption=\"{}\" title=\"{}\"><img loading=\"lazy\" src=\"{}\" alt=\"{}\"></figure></div>",
+                        escape_html(&source),
+                        escape_html(title),
+                        escape_html(click_hint),
+                        escape_html(&source),
+                        report_text(language, "媒体静帧", "Media still")
+                    );
+                }
+            } else {
+                html.push_str(&format!(
+                    "<div class=\"audio-placeholder\"><b>◉</b><span>{}</span></div>",
+                    report_text(language, "音频文件", "Audio file")
+                ));
+            }
             html.push_str("</div></article>");
         }
         html.push_str("</div>");
@@ -760,7 +799,7 @@ html[dir="rtl"] .fact strong,html[dir="rtl"] .tags{{unicode-bidi:plaintext}}
     }
     let _ = write!(
         html,
-        "</tbody></table><p class=\"muted\">{}: {}<br>{}: {}<br>{}: {}<br>{}</p></main></body></html>",
+        "</tbody></table><p class=\"muted\">{}: {}<br>{}: {}<br>{}: {}<br>{}</p></main>",
         report_text(language, "开始", "Started"),
         escape_html(document.started_at),
         report_text(language, "完成", "Finished"),
@@ -781,6 +820,14 @@ html[dir="rtl"] .fact strong,html[dir="rtl"] .tags{{unicode-bidi:plaintext}}
             "Reports include PDF, Excel, JSON, and CSV.",
         ),
     );
+    let _ = write!(
+        html,
+        "<div class=\"lightbox\" id=\"lightbox\"><figure><img alt=\"\"><figcaption></figcaption></figure><button class=\"lb-btn lb-prev\" type=\"button\" aria-label=\"{}\">‹</button><button class=\"lb-btn lb-next\" type=\"button\" aria-label=\"{}\">›</button><button class=\"lb-btn lb-close\" type=\"button\" aria-label=\"{}\">×</button></div>",
+        report_text(language, "上一帧", "Previous frame"),
+        report_text(language, "下一帧", "Next frame"),
+        report_text(language, "关闭", "Close"),
+    );
+    html.push_str("<script>(function(){var lb=document.getElementById('lightbox');if(!lb){return;}var img=lb.querySelector('img');var cap=lb.querySelector('figcaption');var entries=[];var at=0;function render(){var figure=entries[at];img.src=figure.getAttribute('data-full');var source=figure.querySelector('img');img.alt=source?source.alt:'';cap.textContent=figure.getAttribute('data-caption')||'';}function open(grid,index){entries=Array.prototype.slice.call(grid.querySelectorAll('figure[data-full]'));at=Math.max(0,index);render();lb.classList.add('open');document.body.style.overflow='hidden';}function close(){lb.classList.remove('open');document.body.style.overflow='';img.removeAttribute('src');}function step(delta){if(!entries.length){return;}at=(at+delta+entries.length)%entries.length;render();}document.querySelectorAll('.frame-grid figure[data-full]').forEach(function(figure){figure.addEventListener('click',function(){var grid=figure.closest('.frame-grid');open(grid,Array.prototype.indexOf.call(grid.querySelectorAll('figure[data-full]'),figure));});});lb.addEventListener('click',function(event){if(event.target===lb||event.target.closest('.lb-close')){close();}else if(event.target.closest('.lb-prev')){step(-1);}else if(event.target.closest('.lb-next')){step(1);}});document.addEventListener('keydown',function(event){if(!lb.classList.contains('open')){return;}if(event.key==='Escape'){close();}else if(event.key==='ArrowLeft'){step(-1);}else if(event.key==='ArrowRight'){step(1);}});})();</script></body></html>");
     html
 }
 
@@ -885,6 +932,7 @@ fn render_pdf(
         document.started_at,
         document.finished_at,
         language,
+        pdf_report_logo(document.report_logo_path),
     ));
     pdf.push(elements::Break::new(1.2));
 
@@ -1137,104 +1185,93 @@ fn render_pdf(
             [36, 131, 151],
         ));
         pdf.push(elements::Break::new(0.5));
-        let media_columns = if media_files.len() == 1 {
-            vec![1]
-        } else {
-            vec![1, 1]
-        };
-        let media_column_count = media_columns.len();
-        let mut media_table = elements::TableLayout::new(media_columns);
-        for pair in media_files.chunks(2) {
+        let mut media_table = elements::TableLayout::new(vec![1]);
+        for file in &media_files {
             let mut row = media_table.row();
-            for file in pair {
-                let metadata = file.media.as_ref().expect("media checked");
-                let title = metadata.title.as_deref().unwrap_or_else(|| {
-                    file.source_path
-                        .rsplit(['/', '\\'])
-                        .next()
-                        .unwrap_or(report_text(language, "媒体", "Media"))
-                });
-                let thumbnails = if metadata.thumbnail_files.is_empty() {
-                    metadata
-                        .thumbnail_file
-                        .iter()
-                        .map(|relative| report_dir.join(relative))
-                        .collect::<Vec<_>>()
-                } else {
-                    metadata
-                        .thumbnail_files
-                        .iter()
-                        .map(|relative| report_dir.join(relative))
-                        .collect::<Vec<_>>()
-                };
-                row = row.element(PdfMediaCard::new(
-                    title,
-                    &metadata.kind.to_uppercase(),
-                    &if metadata.kind == "image" {
-                        let mut parts = vec![
-                            report_text(language, "图像", "image").to_string(),
-                            metadata
-                                .format_name
-                                .as_deref()
-                                .unwrap_or(report_text(language, "未知格式", "unknown format"))
-                                .to_string(),
-                        ];
-                        if let Some(video) = &metadata.video {
-                            parts.push(format!(
-                                "{} × {}",
-                                video.width.unwrap_or_default(),
-                                video.height.unwrap_or_default()
-                            ));
-                            if let Some(codec) =
-                                video.codec_long_name.as_deref().or(video.codec.as_deref())
-                            {
-                                parts.push(codec.to_string());
-                            }
+            let metadata = file.media.as_ref().expect("media checked");
+            let title = metadata.title.as_deref().unwrap_or_else(|| {
+                file.source_path
+                    .rsplit(['/', '\\'])
+                    .next()
+                    .unwrap_or(report_text(language, "媒体", "Media"))
+            });
+            let thumbnails = if metadata.thumbnail_files.is_empty() {
+                metadata
+                    .thumbnail_file
+                    .iter()
+                    .map(|relative| report_dir.join(relative))
+                    .collect::<Vec<_>>()
+            } else {
+                metadata
+                    .thumbnail_files
+                    .iter()
+                    .map(|relative| report_dir.join(relative))
+                    .collect::<Vec<_>>()
+            };
+            row = row.element(PdfMediaCard::new(
+                title,
+                &metadata.kind.to_uppercase(),
+                &if metadata.kind == "image" {
+                    let mut parts = vec![
+                        report_text(language, "图像", "image").to_string(),
+                        metadata
+                            .format_name
+                            .as_deref()
+                            .unwrap_or(report_text(language, "未知格式", "unknown format"))
+                            .to_string(),
+                    ];
+                    if let Some(video) = &metadata.video {
+                        parts.push(format!(
+                            "{} × {}",
+                            video.width.unwrap_or_default(),
+                            video.height.unwrap_or_default()
+                        ));
+                        if let Some(codec) =
+                            video.codec_long_name.as_deref().or(video.codec.as_deref())
+                        {
+                            parts.push(codec.to_string());
                         }
-                        parts.join(" · ")
-                    } else {
-                        format!(
-                            "{} · {} · {} {} · {} {}",
-                            report_text(
-                                language,
-                                match metadata.kind.as_str() {
-                                    "video" => "视频",
-                                    "audio" => "音频",
-                                    _ => "图像",
-                                },
-                                match metadata.kind.as_str() {
-                                    "video" => "video",
-                                    "audio" => "audio",
-                                    _ => "image",
-                                },
-                            ),
-                            metadata.format_name.as_deref().unwrap_or(report_text(
-                                language,
-                                "未知格式",
-                                "unknown format",
-                            )),
-                            report_text(language, "时长", "duration"),
-                            metadata
-                                .duration_seconds
-                                .map(format_media_duration)
-                                .unwrap_or_else(|| {
-                                    report_text(language, "未知", "unknown").into()
-                                }),
-                            report_text(language, "码率", "bitrate"),
-                            metadata.bit_rate.map(format_bitrate).unwrap_or_else(|| {
+                    }
+                    parts.join(" · ")
+                } else {
+                    format!(
+                        "{} · {} · {} {} · {} {}",
+                        report_text(
+                            language,
+                            match metadata.kind.as_str() {
+                                "video" => "视频",
+                                "audio" => "音频",
+                                _ => "图像",
+                            },
+                            match metadata.kind.as_str() {
+                                "video" => "video",
+                                "audio" => "audio",
+                                _ => "image",
+                            },
+                        ),
+                        metadata.format_name.as_deref().unwrap_or(report_text(
+                            language,
+                            "未知格式",
+                            "unknown format",
+                        )),
+                        report_text(language, "时长", "duration"),
+                        metadata
+                            .duration_seconds
+                            .map(format_media_duration)
+                            .unwrap_or_else(|| {
                                 report_text(language, "未知", "unknown").into()
-                            })
-                        )
-                    },
-                    &media_summary(metadata, language),
-                    &display_path(&file.source_path),
-                    thumbnails,
-                    language,
-                ));
-            }
-            if pair.len() == 1 && media_column_count > 1 {
-                row = row.element(elements::Break::new(1));
-            }
+                            }),
+                        report_text(language, "码率", "bitrate"),
+                        metadata.bit_rate.map(format_bitrate).unwrap_or_else(|| {
+                            report_text(language, "未知", "unknown").into()
+                        })
+                    )
+                },
+                &media_summary(metadata, language),
+                &display_path(&file.source_path),
+                thumbnails,
+                language,
+            ));
             row.push()
                 .map_err(|error| format!("生成 PDF 媒体卡片失败：{error}"))?;
         }
@@ -1467,6 +1504,7 @@ struct PdfHero {
     started_at: String,
     finished_at: String,
     language: ReportLanguage,
+    logo: Option<DynamicImage>,
 }
 
 impl PdfHero {
@@ -1477,6 +1515,7 @@ impl PdfHero {
         started_at: &str,
         finished_at: &str,
         language: ReportLanguage,
+        logo: Option<DynamicImage>,
     ) -> Self {
         Self {
             status: status.into(),
@@ -1485,6 +1524,7 @@ impl PdfHero {
             started_at: pdf_short_timestamp(started_at),
             finished_at: pdf_short_timestamp(finished_at),
             language,
+            logo,
         }
     }
 }
@@ -1508,6 +1548,11 @@ impl Element for PdfHero {
             true,
         );
         pdf_add_image(&area, &background, 0.0, 0.0);
+
+        if let Some(logo) = &self.logo {
+            let logo_width = logo.width() as f64 * 25.4 / PDF_RENDER_DPI;
+            pdf_add_scaled_image(&area, logo, width - 8.5 - logo_width, 7.5, 1.0);
+        }
 
         let light = style.with_color(PdfColor::Rgb(240, 252, 247));
         let soft = style.with_color(PdfColor::Rgb(154, 187, 175));
@@ -1936,42 +1981,47 @@ impl Element for PdfMediaCard {
         let outer_width = area.size().width.value();
         let gap = 1.5;
         let width = (outer_width - gap * 2.0).max(80.0);
-        let height = 66.0;
+        let height = 84.0;
         let background = pdf_panel_image(
             width,
             height,
             [251, 253, 252],
             [242, 248, 245],
             [215, 228, 222],
-            2.8,
+            3.2,
             false,
         );
         pdf_add_image(&area, &background, gap, 0.0);
 
-        let visual_width = 62.0;
-        let visual_height = 42.0;
+        let info_width = 94.0;
+        let visual_x = gap + info_width + 8.0;
+        let visual_width = (width - info_width - 14.0).max(60.0);
+        let visual_height = height - 10.0;
         let visual = pdf_panel_image(
             visual_width,
             visual_height,
-            [30, 50, 43],
-            [7, 20, 16],
-            [45, 76, 65],
-            2.0,
-            true,
+            [240, 247, 243],
+            [229, 239, 234],
+            [210, 225, 218],
+            2.4,
+            false,
         );
-        pdf_add_image(&area, &visual, gap + 5.0, 10.5);
+        pdf_add_image(&area, &visual, visual_x, 5.0);
 
         if !self.thumbnails.is_empty() {
             let count = self.thumbnails.len();
-            let (columns, rows) = if count == 1 {
-                (1usize, 1usize)
+            let columns = if count == 1 {
+                1usize
+            } else if count <= 3 {
+                count
             } else if count <= 5 {
-                (3usize, 2usize)
+                3usize
             } else {
-                (5, count.div_ceil(5))
+                5usize
             };
-            let inset = 2.2;
-            let cell_gap = 0.8;
+            let rows = count.div_ceil(columns);
+            let inset = 2.4;
+            let cell_gap = 1.0;
             let cell_width =
                 (visual_width - inset * 2.0 - cell_gap * (columns.saturating_sub(1)) as f64)
                     / columns as f64;
@@ -1982,6 +2032,7 @@ impl Element for PdfMediaCard {
                 let Ok(image) = image::open(path) else {
                     continue;
                 };
+                let image = pdf_frame_border(image, [214, 228, 221], 3);
                 let (pixel_width, pixel_height) = image.dimensions();
                 let natural_width = pixel_width as f64 * 25.4 / PDF_RENDER_DPI;
                 let natural_height = pixel_height as f64 * 25.4 / PDF_RENDER_DPI;
@@ -1991,14 +2042,21 @@ impl Element for PdfMediaCard {
                 let shown_height = natural_height * scale;
                 let column = index % columns;
                 let row = index / columns;
+                let items_in_row = columns.min(count - row * columns);
+                let row_offset = (visual_width
+                    - inset * 2.0
+                    - items_in_row as f64 * cell_width
+                    - items_in_row.saturating_sub(1) as f64 * cell_gap)
+                    / 2.0;
                 pdf_add_scaled_image(
                     &area,
                     &image,
-                    gap + 5.0
+                    visual_x
                         + inset
+                        + row_offset
                         + column as f64 * (cell_width + cell_gap)
                         + (cell_width - shown_width) / 2.0,
-                    10.5 + inset
+                    5.0 + inset
                         + row as f64 * (cell_height + cell_gap)
                         + (cell_height - shown_height) / 2.0,
                     scale,
@@ -2008,10 +2066,13 @@ impl Element for PdfMediaCard {
             pdf_print(
                 &area,
                 context,
-                Position::new(gap + 21.0, 27.0),
+                Position::new(
+                    visual_x + visual_width / 2.0 - 10.0,
+                    5.0 + visual_height / 2.0 - 3.0,
+                ),
                 style
                     .with_font_size(13)
-                    .with_color(PdfColor::Rgb(111, 222, 187)),
+                    .with_color(PdfColor::Rgb(83, 104, 96)),
                 if self.kind == "AUDIO" {
                     "AUDIO"
                 } else {
@@ -2041,17 +2102,17 @@ impl Element for PdfMediaCard {
             &self.kind,
         )?;
 
-        let content_x = gap + visual_width + 10.0;
-        let content_width = (width - visual_width - 17.0).max(20.0);
+        let content_x = gap + 5.0;
+        let content_width = info_width - 6.0;
         let title_style = style
-            .with_font_size(10)
+            .with_font_size(11)
             .with_color(PdfColor::Rgb(18, 36, 31))
             .bold();
         let title = pdf_truncate_to_width(context, title_style, &self.title, content_width);
         pdf_print(
             &area,
             context,
-            Position::new(content_x, 4.1),
+            Position::new(content_x, 11.0),
             title_style,
             &title,
         )?;
@@ -2064,13 +2125,13 @@ impl Element for PdfMediaCard {
             content_width,
         )
         .into_iter()
-        .take(2)
+        .take(3)
         .enumerate()
         {
             pdf_print(
                 &area,
                 context,
-                Position::new(content_x, 11.2 + index as f64 * 4.4),
+                Position::new(content_x, 18.6 + index as f64 * 4.3),
                 style
                     .with_font_size(7)
                     .with_color(PdfColor::Rgb(83, 104, 96)),
@@ -2093,7 +2154,7 @@ impl Element for PdfMediaCard {
             pdf_print(
                 &area,
                 context,
-                Position::new(content_x, 20.7 + index as f64 * 4.5),
+                Position::new(content_x, 32.4 + index as f64 * 4.4),
                 style
                     .with_font_size(7)
                     .with_color(PdfColor::Rgb(33, 55, 47))
@@ -2104,7 +2165,7 @@ impl Element for PdfMediaCard {
         pdf_print(
             &area,
             context,
-            Position::new(content_x, 31.0),
+            Position::new(content_x, 42.6),
             style
                 .with_font_size(7)
                 .with_color(PdfColor::Rgb(13, 143, 115)),
@@ -2119,31 +2180,38 @@ impl Element for PdfMediaCard {
             content_width,
         )
         .into_iter()
-        .take(4)
+        .take(5)
         .enumerate()
         {
             pdf_print(
                 &area,
                 context,
-                Position::new(content_x, 35.2 + index as f64 * 4.2),
+                Position::new(content_x, 46.8 + index as f64 * 4.2),
                 style
                     .with_font_size(7)
                     .with_color(PdfColor::Rgb(105, 124, 117)),
                 &line,
             )?;
         }
-        pdf_print(
-            &area,
+        let note_style = style
+            .with_font_size(6)
+            .with_color(PdfColor::Rgb(105, 124, 117));
+        let note = pdf_truncate_to_width(
             context,
-            Position::new(gap + 5.0, 58.0),
-            style
-                .with_font_size(7)
-                .with_color(PdfColor::Rgb(105, 124, 117)),
+            note_style,
             report_text(
                 self.language,
                 "静帧在报告生成时解析，不依赖播放器或本地媒体库。",
                 "Frames are extracted during report generation without a media player or local library.",
             ),
+            visual_width,
+        );
+        pdf_print(
+            &area,
+            context,
+            Position::new(visual_x, height - 4.2),
+            note_style,
+            &note,
         )?;
         Ok(RenderResult {
             size: genpdf::Size::new(outer_width, height),
@@ -2263,6 +2331,49 @@ fn pdf_add_scaled_image(area: &render::Area<'_>, image: &DynamicImage, x: f64, y
         Rotation::default(),
         Some(PDF_RENDER_DPI),
     );
+}
+
+fn pdf_frame_border(image: DynamicImage, color: [u8; 3], thickness: u32) -> DynamicImage {
+    let base = image.to_rgb8();
+    let (width, height) = base.dimensions();
+    let mut canvas =
+        RgbImage::from_pixel(width + thickness * 2, height + thickness * 2, Rgb(color));
+    image::imageops::replace(&mut canvas, &base, thickness, thickness);
+    DynamicImage::ImageRgb8(canvas)
+}
+
+fn open_report_logo(path: Option<&str>) -> Option<DynamicImage> {
+    let path = Path::new(path?);
+    if !path.is_file() {
+        return None;
+    }
+    image::open(path).ok()
+}
+
+fn report_logo_data_uri(path: Option<&str>) -> Option<String> {
+    use base64::Engine as _;
+    let logo = open_report_logo(path)?;
+    let mut png = Vec::new();
+    logo.resize(480, 240, image::imageops::FilterType::Lanczos3)
+        .write_to(
+            &mut std::io::Cursor::new(&mut png),
+            image::ImageOutputFormat::Png,
+        )
+        .ok()?;
+    Some(format!(
+        "data:image/png;base64,{}",
+        base64::engine::general_purpose::STANDARD.encode(png)
+    ))
+}
+
+fn pdf_report_logo(path: Option<&str>) -> Option<DynamicImage> {
+    let logo = open_report_logo(path)?;
+    let max_width = (26.0 * PDF_RENDER_DPI / 25.4).round() as u32;
+    let max_height = (10.0 * PDF_RENDER_DPI / 25.4).round() as u32;
+    let resized = logo.resize(max_width, max_height, image::imageops::FilterType::Lanczos3);
+    // printpdf encodes RGBA images as a DeviceN colorspace that most viewers
+    // cannot render, so flatten the logo to plain RGB before embedding it.
+    Some(DynamicImage::ImageRgb8(resized.to_rgb8()))
 }
 
 fn pdf_panel_image(
@@ -3387,6 +3498,7 @@ mod tests {
                 verify_after_copy: true,
                 media_frame_count: 1,
                 report_language: language,
+                report_logo_path: None,
             };
 
             let artifacts = write_reports(&document, &destinations).expect("write reports");
@@ -3445,6 +3557,106 @@ mod tests {
                     let filename = Path::new(source).file_name().expect("report filename");
                     fs::copy(source, output.join(filename)).expect("copy report fixture");
                 }
+            }
+        }
+    }
+
+    #[test]
+    fn embeds_custom_logo_in_html_and_pdf() {
+        let directory = tempfile::tempdir().expect("temporary report directory");
+        let job_root = directory.path().join("job");
+        fs::create_dir_all(&job_root).expect("job root");
+        let logo_path = match std::env::var_os("LATTICE_LOGO_FIXTURE") {
+            Some(path) => std::path::PathBuf::from(path),
+            None => {
+                let path = directory.path().join("logo.png");
+                image::DynamicImage::ImageRgb8(image::RgbImage::from_pixel(
+                    96,
+                    32,
+                    image::Rgb([13, 143, 115]),
+                ))
+                .save(&path)
+                .expect("logo file");
+                path
+            }
+        };
+        let logo_path_text = logo_path.display().to_string();
+
+        let scan = ScanSummary {
+            session_id: "session-logo".into(),
+            roots: vec![r"C:\source".into()],
+            file_count: 0,
+            total_bytes: 0,
+            unique_bytes: 0,
+            duplicate_count: 0,
+            duplicate_bytes: 0,
+            media_count: 0,
+            video_count: 0,
+            audio_count: 0,
+            image_count: 0,
+            warning_count: 0,
+            elapsed_ms: 0,
+            hash_algorithm: "SHA-256".into(),
+            scanned_at: "2026-12-04T00:00:00Z".into(),
+            duplicate_groups: Vec::new(),
+            warnings: Vec::new(),
+        };
+        let destinations = vec![DestinationSummary {
+            root: job_root.display().to_string(),
+            job_root: job_root.display().to_string(),
+            snapshot_id: "snapshot-logo".into(),
+            snapshot_manifest_path: String::new(),
+            previous_snapshot_id: None,
+            transport: "local".into(),
+            workers: 1,
+            buffer_bytes: 1024,
+            copied_files: 0,
+            skipped_files: 0,
+            added_files: 0,
+            modified_files: 0,
+            reused_files: 0,
+            hardlink_files: 0,
+            copy_fallback_files: 0,
+            deleted_candidates: 0,
+            retention_deleted_snapshots: Vec::new(),
+            warnings: Vec::new(),
+            conflict_files: 0,
+            failed_files: 0,
+            verified_files: 0,
+            copied_bytes: 0,
+            elapsed_ms: 1,
+            average_speed_bytes_per_second: 0.0,
+        }];
+        let document = ReportDocument {
+            report_id: "report-logo",
+            started_at: "2026-12-04T00:00:00Z",
+            finished_at: "2026-12-04T00:00:01Z",
+            status: "completed",
+            scan: &scan,
+            destinations: &destinations,
+            files: &[],
+            warnings: &[],
+            verify_after_copy: true,
+            media_frame_count: 1,
+            report_language: ReportLanguage::EnUs,
+            report_logo_path: Some(&logo_path_text),
+        };
+
+        let artifacts = write_reports(&document, &destinations).expect("write reports");
+        let artifact = artifacts.first().expect("report artifact");
+        let html = fs::read_to_string(&artifact.html_path).expect("HTML report");
+        assert!(html.contains(r#"class="report-logo""#));
+        assert!(html.contains("data:image/png;base64,"));
+        let pdf = fs::read(&artifact.pdf_path).expect("PDF report");
+        assert!(pdf.starts_with(b"%PDF"));
+        assert!(pdf.len() > 1024, "PDF with logo should not be empty");
+
+        if std::env::var_os("LATTICE_KEEP_LOGO_REPORTS").is_some() {
+            let output = Path::new(env!("CARGO_MANIFEST_DIR")).join("../tmp/test-logo-report");
+            fs::create_dir_all(&output).expect("output report directory");
+            for source in [&artifact.html_path, &artifact.pdf_path] {
+                let filename = Path::new(source).file_name().expect("report filename");
+                fs::copy(source, output.join(filename)).expect("copy report fixture");
             }
         }
     }
