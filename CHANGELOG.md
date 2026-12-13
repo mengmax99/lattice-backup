@@ -7,6 +7,9 @@ it remains in developer preview.
 
 - Fixed the exclusion-rule textarea and maximum-file-size input in the terminal
   theme so they use the dark terminal styling instead of light backgrounds.
+- Added a CI guard that fails `npm run check` when the GitHub homepage
+  `README.md` is Chinese or identical to `README.zh-CN.md`, so the Gitee
+  homepage copy cannot leak back into the GitHub repository.
 
 ## 0.10.0 - 2026-12-13
 

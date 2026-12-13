@@ -125,3 +125,10 @@ git push gitee gitee-sync:main
 此后 Gitee 的 `main` 会比 GitHub 多一个（或多次同步后的多个）README 替换
 提交，这是预期差异；不要用 `git push --force` 覆盖 Gitee 历史，除非确认要
 重建镜像。用 Gitee 网页确认主页显示的是中文 README。
+
+GitHub 的首页 README 必须是英文。`npm run check` 会运行
+`scripts/check-readme-homepage.mjs`：README.md 缺少英文首页标识、包含中文首页
+标识，或与 README.zh-CN.md 完全相同时都会失败；origin 指向 Gitee 的克隆会跳过
+该校验。创建 GitHub PR 分支时必须从 `origin/main` 切出，绝不能从 `gitee-sync`
+或任何带有 Gitee README 替换提交的分支切出，否则合并会把中文 README 带回
+GitHub 主页。
