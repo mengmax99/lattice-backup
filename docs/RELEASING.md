@@ -13,7 +13,8 @@
 - `docs/releases/vX.Y.Z.md`
 
 此外必须同步更新 README：版本徽章、Releases/升级与自动更新说明、功能现状，
-确保仓库主页始终反映最新版本。
+确保仓库主页始终反映最新版本。GitHub 主页使用英文 `README.md`，中文版
+`README.zh-CN.md` 必须同步更新，两者内容保持一致。
 
 ## 2. 编写发布说明
 
@@ -104,3 +105,23 @@ gh release edit vX.Y.Z --draft=false --notes-file docs/releases/vX.Y.Z.md
 0.8.5 及更早版本没有配置更新端点和签名公钥，无法自动检查更新。用户需要手动
 安装一次带更新配置的版本（计划为 0.8.6），此后才会收到自动更新提示。更新
 清单必须通过 HTTPS 提供，且安装包必须带有签名文件。
+
+## 7. Gitee 主页 README
+
+GitHub 主页使用英文 `README.md`，Gitee 主页使用中文。两边共用同一提交历史，
+因此在把 GitHub 的 `main` 同步到 Gitee 时，需要在 Gitee 的 `main` 上额外提交
+一次 README 替换，内容取自 `README.zh-CN.md`：
+
+```bash
+git fetch gitee
+git checkout -B gitee-sync gitee/main
+git merge --no-edit origin/main
+git show origin/main:README.zh-CN.md > README.md
+git add README.md
+git commit -m "Gitee: use Chinese README on homepage"
+git push gitee gitee-sync:main
+```
+
+此后 Gitee 的 `main` 会比 GitHub 多一个（或多次同步后的多个）README 替换
+提交，这是预期差异；不要用 `git push --force` 覆盖 Gitee 历史，除非确认要
+重建镜像。用 Gitee 网页确认主页显示的是中文 README。

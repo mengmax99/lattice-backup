@@ -4,7 +4,7 @@
 
 작성자: [Max-Zzz](https://github.com/mengmax99)
 
-**언어:** [简体中文](README.md) · [English](README.en.md) · [Français](README.fr.md) · [Русский](README.ru.md) · 한국어 · [العربية](README.ar.md)
+**언어:** [简体中文](README.zh-CN.md) · [English](README.md) · [Français](README.fr.md) · [Русский](README.ru.md) · 한국어 · [العربية](README.ar.md)
 
 > [!WARNING]
 > Lattice Backup은 활발히 개발 중이며 전체 테스트를 완료하지 않았습니다. 버그
@@ -14,7 +14,7 @@
 > 상태: **Development Preview**. macOS와 Linux는 아직 플랫폼별 릴리스 검증이
 > 필요합니다.
 
-> 이 문서는 요약본입니다. 전체 문서는 [중국어 README](README.md)에서 확인할 수
+> 이 문서는 요약본입니다. 전체 문서는 [영어 README](README.md)에서 확인할 수
 > 있습니다.
 
 ## 소개
@@ -23,7 +23,7 @@ Lattice Backup은 Windows, macOS 및 Linux용 로컬 백업 애플리케이션�
 중복 콘텐츠 검색, 선택적 암호화 해시 검증, 대용량 파일의 안정적인 전송,
 증분 스냅샷, 미디어 인식 보고서 및 다중 대상 백업에 중점을 둡니다.
 
-[인터페이스 스크린샷 보기](README.md#界面预览).
+[인터페이스 스크린샷 보기](README.md#interface-preview).
 
 ## 주요 기능
 
@@ -97,7 +97,7 @@ npm run app
 - 각 작업은 원본을 다시 스캔하며 작업 간 인덱스가 없습니다.
 - 시스템 이미지, 베어메탈 복원, 데이터베이스 일관성 백업 도구가 아닙니다.
 
-전체 문서: [중국어 README](README.md).
+전체 문서: [영어 README](README.md).
 
 ## 오픈 소스 감사
 

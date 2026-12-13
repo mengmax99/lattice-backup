@@ -4,7 +4,7 @@
 
 Auteur : [Max-Zzz](https://github.com/mengmax99)
 
-**Langues :** [简体中文](README.md) · [English](README.en.md) · Français · [Русский](README.ru.md) · [한국어](README.ko.md) · [العربية](README.ar.md)
+**Langues :** [简体中文](README.zh-CN.md) · [English](README.md) · Français · [Русский](README.ru.md) · [한국어](README.ko.md) · [العربية](README.ar.md)
 
 > [!WARNING]
 > Lattice Backup est en cours de développement et n'a pas été entièrement testé.
@@ -14,7 +14,7 @@ Auteur : [Max-Zzz](https://github.com/mengmax99)
 > État : **Development Preview**. macOS et Linux doivent encore faire l'objet de
 > tests de publication spécifiques.
 
-> Cette page est un aperçu condensé. Le [README chinois](README.md) contient la
+> Cette page est un aperçu condensé. Le [README anglais](README.md) contient la
 > documentation complète.
 
 ## Présentation
@@ -24,7 +24,7 @@ Linux. Elle privilégie la détection de doublons, la vérification facultative 
 empreinte, la stabilité des transferts volumineux, les instantanés incrémentiels,
 les rapports multimédias et les copies vers plusieurs cibles.
 
-[Voir les captures d'écran de l'interface](README.md#界面预览).
+[Voir les captures d'écran de l'interface](README.md#interface-preview).
 
 ## Fonctions principales
 
@@ -107,7 +107,7 @@ Les scripts de publication se trouvent dans `scripts/`. Consultez
 - L'outil ne réalise pas de sauvegarde système, de restauration bare-metal ni de
   sauvegarde cohérente de bases de données.
 
-Voir le [README chinois](README.md) pour la documentation complète.
+Voir le [README anglais](README.md) pour la documentation complète.
 
 ## Crédits open source
 
