@@ -1,6 +1,8 @@
 mod backup;
 mod diagnostics;
+mod diff;
 mod media;
+mod mhl;
 mod models;
 mod remote;
 mod report;
@@ -15,10 +17,11 @@ mod verify;
 use crate::sync_ext::MutexRecover;
 use backup::BackupJobContext;
 use models::{
-    BackupRequest, BackupSummary, DestinationProfile, JobProgressSnapshot, RemoteConnectionInfo,
-    RemoteProfile, RemoteTransferProgress, RemoteTransferRequest, RemoteTransferSummary,
-    RestoreDiscovery, RestoreFileListRequest, RestoreFilePage, RestoreProgress, RestoreRequest,
-    RestoreSummary, ScanManifest, ScanProgress, ScanRequest, ScanSummary, VerifyProgress,
+    BackupRequest, BackupSummary, DestinationProfile, JobProgressSnapshot, MhlExportRequest,
+    MhlExportResult, MhlVerifyRequest, MhlVerifySummary, RemoteConnectionInfo, RemoteProfile,
+    RemoteTransferProgress, RemoteTransferRequest, RemoteTransferSummary, RestoreDiscovery,
+    RestoreFileListRequest, RestoreFilePage, RestoreProgress, RestoreRequest, RestoreSummary,
+    ScanManifest, ScanProgress, ScanRequest, ScanSummary, SnapshotDiffSummary, VerifyProgress,
     VerifyRequest, VerifySummary,
 };
 use std::collections::HashMap;
@@ -76,6 +79,7 @@ fn active_job_count(state: &AppState) -> usize {
     scan + state.backup_pauses.lock_recover().len()
         + state.restore_pauses.lock_recover().len()
         + state.verify_pauses.lock_recover().len()
+        + state.mhl_pauses.lock_recover().len()
         + state.remote_cancellations.lock_recover().len()
 }
 
@@ -90,6 +94,9 @@ fn cancel_all_jobs(state: &AppState) {
         token.store(true, Ordering::Relaxed);
     }
     for token in state.verify_cancellations.lock_recover().values() {
+        token.store(true, Ordering::Relaxed);
+    }
+    for token in state.mhl_cancellations.lock_recover().values() {
         token.store(true, Ordering::Relaxed);
     }
     for token in state.remote_cancellations.lock_recover().values() {
@@ -138,6 +145,8 @@ struct AppState {
     verify_cancellations: Mutex<HashMap<String, Arc<AtomicBool>>>,
     verify_pauses: Mutex<HashMap<String, Arc<AtomicBool>>>,
     verify_progress: Mutex<Option<VerifyProgress>>,
+    mhl_cancellations: Mutex<HashMap<String, Arc<AtomicBool>>>,
+    mhl_pauses: Mutex<HashMap<String, Arc<AtomicBool>>>,
     restore_manifests: Arc<restore::ManifestCache>,
 }
 
@@ -459,6 +468,27 @@ fn set_restore_paused(
 }
 
 #[tauri::command]
+async fn compare_snapshots(
+    state: State<'_, AppState>,
+    base_manifest_path: String,
+    compare_manifest_path: String,
+) -> Result<SnapshotDiffSummary, String> {
+    let cache = Arc::clone(&state.restore_manifests);
+    tauri::async_runtime::spawn_blocking(move || {
+        let base = cache.get_or_load(Path::new(&base_manifest_path))?;
+        let compare = cache.get_or_load(Path::new(&compare_manifest_path))?;
+        Ok(diff::compare_manifests(
+            &base,
+            &compare,
+            &base_manifest_path,
+            &compare_manifest_path,
+        ))
+    })
+    .await
+    .map_err(|error| format!("对比快照异常：{error}"))?
+}
+
+#[tauri::command]
 async fn run_verify(
     app: AppHandle,
     state: State<'_, AppState>,
@@ -535,6 +565,107 @@ fn set_verify_paused(
         .verify_pauses
         .lock()
         .map_err(|_| "验证暂停锁不可用".to_string())?;
+    if let Some(flag) = pauses.get(&job_id) {
+        flag.store(paused, Ordering::Relaxed);
+    }
+    Ok(())
+}
+
+fn mhl_progress_emitter(app: &AppHandle) -> verify::VerifyEmit {
+    let app = app.clone();
+    Arc::new(move |progress| {
+        let _ = app.emit("mhl-progress", progress);
+    })
+}
+
+fn register_mhl_job(
+    state: &AppState,
+    job_id: &str,
+) -> Result<(Arc<AtomicBool>, Arc<AtomicBool>), String> {
+    let cancel = Arc::new(AtomicBool::new(false));
+    let pause = Arc::new(AtomicBool::new(false));
+    state
+        .mhl_cancellations
+        .lock()
+        .map_err(|_| "ASC MHL 取消锁不可用".to_string())?
+        .insert(job_id.to_string(), Arc::clone(&cancel));
+    state
+        .mhl_pauses
+        .lock()
+        .map_err(|_| "ASC MHL 暂停锁不可用".to_string())?
+        .insert(job_id.to_string(), Arc::clone(&pause));
+    Ok((cancel, pause))
+}
+
+fn unregister_mhl_job(state: &AppState, job_id: &str) {
+    if let Ok(mut jobs) = state.mhl_cancellations.lock() {
+        jobs.remove(job_id);
+    }
+    if let Ok(mut jobs) = state.mhl_pauses.lock() {
+        jobs.remove(job_id);
+    }
+}
+
+#[tauri::command]
+async fn export_mhl(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    request: MhlExportRequest,
+) -> Result<MhlExportResult, String> {
+    diagnostics::log(format!(
+        "export_mhl job={} manifest={}",
+        request.job_id, request.snapshot_manifest_path
+    ));
+    let (cancel, pause) = register_mhl_job(&state, &request.job_id)?;
+    let job_id = request.job_id.clone();
+    let emit = mhl_progress_emitter(&app);
+    let joined = tauri::async_runtime::spawn_blocking(move || {
+        mhl::export_mhl(&request, cancel, pause, emit)
+    })
+    .await;
+    unregister_mhl_job(&state, &job_id);
+    joined.map_err(|error| format!("ASC MHL 导出任务异常退出：{error}"))?
+}
+
+#[tauri::command]
+async fn verify_mhl(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    request: MhlVerifyRequest,
+) -> Result<MhlVerifySummary, String> {
+    diagnostics::log(format!(
+        "verify_mhl job={} mhl={}",
+        request.job_id, request.mhl_path
+    ));
+    let (cancel, pause) = register_mhl_job(&state, &request.job_id)?;
+    let job_id = request.job_id.clone();
+    let emit = mhl_progress_emitter(&app);
+    let joined = tauri::async_runtime::spawn_blocking(move || {
+        mhl::run_mhl_verify(&request, cancel, pause, emit)
+    })
+    .await;
+    unregister_mhl_job(&state, &job_id);
+    joined.map_err(|error| format!("ASC MHL 校验任务异常退出：{error}"))?
+}
+
+#[tauri::command]
+fn cancel_mhl(state: State<'_, AppState>, job_id: String) -> Result<(), String> {
+    let jobs = state
+        .mhl_cancellations
+        .lock()
+        .map_err(|_| "ASC MHL 取消锁不可用".to_string())?;
+    if let Some(cancel) = jobs.get(&job_id) {
+        cancel.store(true, Ordering::Relaxed);
+    }
+    Ok(())
+}
+
+#[tauri::command]
+fn set_mhl_paused(state: State<'_, AppState>, job_id: String, paused: bool) -> Result<(), String> {
+    let pauses = state
+        .mhl_pauses
+        .lock()
+        .map_err(|_| "ASC MHL 暂停锁不可用".to_string())?;
     if let Some(flag) = pauses.get(&job_id) {
         flag.store(paused, Ordering::Relaxed);
     }
@@ -779,12 +910,17 @@ pub fn run() {
             cancel_remote_job,
             discover_restore_snapshots,
             list_restore_files,
+            compare_snapshots,
             run_restore,
             cancel_restore,
             set_restore_paused,
             run_verify,
             cancel_verify,
-            set_verify_paused
+            set_verify_paused,
+            export_mhl,
+            verify_mhl,
+            cancel_mhl,
+            set_mhl_paused
         ])
         .run(tauri::generate_context!())
         .expect("error while running Lattice Backup");

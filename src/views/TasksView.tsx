@@ -672,6 +672,7 @@ export function TaskEditorDialog({
                   {english ? "SHA-1 · 160-bit" : "SHA-1 · 160 位"}
                 </option>
                 <option value="sha256">SHA-256</option>
+                <option value="xxh3">XXH3-64</option>
               </select>
             </label>
             <label>

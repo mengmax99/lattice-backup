@@ -10,6 +10,12 @@ pub struct ScanRequest {
     pub duplicate_policy: DuplicatePolicy,
     #[serde(default)]
     pub hash_algorithm: HashAlgorithm,
+    #[serde(default)]
+    pub exclude_globs: Vec<String>,
+    #[serde(default = "default_true")]
+    pub skip_system_dirs: bool,
+    #[serde(default)]
+    pub max_file_size_bytes: Option<u64>,
 }
 
 #[derive(Debug, Clone, Copy, Deserialize, Serialize, PartialEq, Eq)]
@@ -26,6 +32,7 @@ pub enum HashAlgorithm {
     Sha1,
     #[default]
     Sha256,
+    Xxh3,
 }
 
 impl HashAlgorithm {
@@ -34,6 +41,7 @@ impl HashAlgorithm {
             Self::Md5 => "MD5",
             Self::Sha1 => "SHA-1",
             Self::Sha256 => "SHA-256",
+            Self::Xxh3 => "XXH3-64",
         }
     }
 
@@ -42,6 +50,7 @@ impl HashAlgorithm {
             return None;
         }
         match digest.len() {
+            16 => Some(Self::Xxh3),
             32 => Some(Self::Md5),
             40 => Some(Self::Sha1),
             64 => Some(Self::Sha256),
@@ -141,6 +150,8 @@ pub struct BackupRequest {
     pub media_frame_count: usize,
     #[serde(default)]
     pub report_language: ReportLanguage,
+    #[serde(default)]
+    pub report_logo_path: Option<String>,
     #[serde(default)]
     pub retention_enabled: bool,
     #[serde(default = "default_retention_keep_snapshots")]
@@ -459,6 +470,8 @@ pub struct ReportDocument<'a> {
     pub verify_after_copy: bool,
     pub media_frame_count: usize,
     pub report_language: ReportLanguage,
+    #[serde(skip)]
+    pub report_logo_path: Option<&'a str>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -709,6 +722,96 @@ pub struct VerifySummary {
     pub verified_files: u64,
     pub failed_files: u64,
     pub hash_algorithm: String,
+    pub issues: Vec<VerifyIssue>,
+    pub issues_truncated: bool,
+    pub warnings: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SnapshotDiffEntry {
+    pub backup_path: String,
+    pub source_path: String,
+    pub size: u64,
+    pub previous_size: Option<u64>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SnapshotDiffSummary {
+    pub base_snapshot_id: String,
+    pub compare_snapshot_id: String,
+    pub base_created_at: String,
+    pub compare_created_at: String,
+    pub base_manifest_path: String,
+    pub compare_manifest_path: String,
+    pub added_count: usize,
+    pub modified_count: usize,
+    pub removed_count: usize,
+    pub unchanged_count: usize,
+    pub added_bytes: u64,
+    pub modified_bytes: u64,
+    pub removed_bytes: u64,
+    pub added: Vec<SnapshotDiffEntry>,
+    pub modified: Vec<SnapshotDiffEntry>,
+    pub removed: Vec<SnapshotDiffEntry>,
+    pub truncated: bool,
+    pub warnings: Vec<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MhlExportRequest {
+    pub job_id: String,
+    pub snapshot_manifest_path: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MhlExportResult {
+    pub mhl_path: String,
+    pub chain_path: String,
+    pub snapshot_id: String,
+    pub sequence: u64,
+    pub file_count: usize,
+    pub total_bytes: u64,
+    pub algorithms: Vec<String>,
+    pub rehashed_files: usize,
+    pub rehashed_bytes: u64,
+    pub verified_actions: u64,
+    pub failed_actions: u64,
+    pub elapsed_ms: u128,
+    pub warnings: Vec<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MhlVerifyRequest {
+    pub job_id: String,
+    pub mhl_path: String,
+    #[serde(default)]
+    pub root_path: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MhlVerifySummary {
+    pub job_id: String,
+    pub status: String,
+    pub mhl_path: String,
+    pub root_path: String,
+    pub started_at: String,
+    pub finished_at: String,
+    pub elapsed_ms: u128,
+    pub total_files: u64,
+    pub total_bytes: u64,
+    pub checked_files: u64,
+    pub checked_bytes: u64,
+    pub verified_files: u64,
+    pub failed_files: u64,
+    pub algorithms: Vec<String>,
+    pub directory_hashes_checked: u64,
+    pub directory_hashes_failed: u64,
     pub issues: Vec<VerifyIssue>,
     pub issues_truncated: bool,
     pub warnings: Vec<String>,

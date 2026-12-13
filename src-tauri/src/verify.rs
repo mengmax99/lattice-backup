@@ -18,7 +18,7 @@ const CANCELLED: &str = "验证已取消";
 
 pub type VerifyEmit = Arc<dyn Fn(VerifyProgress) + Send + Sync>;
 
-struct VerifyTracker {
+pub(crate) struct VerifyTracker {
     job_id: String,
     total_files: u64,
     total_bytes: u64,
@@ -32,7 +32,7 @@ struct VerifyTracker {
 }
 
 impl VerifyTracker {
-    fn new(job_id: String, total_files: u64, total_bytes: u64) -> Self {
+    pub(crate) fn new(job_id: String, total_files: u64, total_bytes: u64) -> Self {
         Self {
             job_id,
             total_files,
@@ -47,7 +47,12 @@ impl VerifyTracker {
         }
     }
 
-    fn snapshot(&self, phase: &str, current_file: &str, message: &str) -> VerifyProgress {
+    pub(crate) fn snapshot(
+        &self,
+        phase: &str,
+        current_file: &str,
+        message: &str,
+    ) -> VerifyProgress {
         let hashed_bytes = (self.hashed_bytes.load(Ordering::Relaxed)
             + self.in_flight_bytes.load(Ordering::Relaxed))
         .min(self.total_bytes);
@@ -73,7 +78,41 @@ impl VerifyTracker {
         }
     }
 
-    fn emit(&self, emit: &VerifyEmit, phase: &str, current_file: &str, message: &str, force: bool) {
+    pub(crate) fn add_in_flight(&self, delta: u64) {
+        self.in_flight_bytes.fetch_add(delta, Ordering::Relaxed);
+    }
+
+    pub(crate) fn reset_in_flight(&self) {
+        self.in_flight_bytes.store(0, Ordering::Relaxed);
+    }
+
+    /// Counts a finished file; its declared size moves into the hashed total.
+    pub(crate) fn record_file(&self, size: u64, verified: bool) {
+        self.hashed_bytes.fetch_add(size, Ordering::Relaxed);
+        self.processed_files.fetch_add(1, Ordering::Relaxed);
+        if verified {
+            self.verified_files.fetch_add(1, Ordering::Relaxed);
+        } else {
+            self.failed_files.fetch_add(1, Ordering::Relaxed);
+        }
+    }
+
+    pub(crate) fn verified_file_count(&self) -> u64 {
+        self.verified_files.load(Ordering::Relaxed)
+    }
+
+    pub(crate) fn failed_file_count(&self) -> u64 {
+        self.failed_files.load(Ordering::Relaxed)
+    }
+
+    pub(crate) fn emit(
+        &self,
+        emit: &VerifyEmit,
+        phase: &str,
+        current_file: &str,
+        message: &str,
+        force: bool,
+    ) {
         {
             let mut last = self.last_emit.lock_recover();
             if !force && last.elapsed() < EMIT_INTERVAL {
@@ -365,6 +404,7 @@ fn push_issue(
 #[cfg(test)]
 mod tests {
     use super::run_verify;
+    use crate::models::HashAlgorithm;
     use crate::snapshots::{SnapshotFile, SnapshotManifest, SnapshotRoot, SNAPSHOT_MANIFEST_FILE};
     use sha2::{Digest, Sha256};
     use std::fs;
@@ -557,6 +597,25 @@ mod tests {
         assert_eq!(summary.status, "completed");
         assert_eq!(summary.checked_files, 2);
         assert_eq!(summary.hash_algorithm, "MD5");
+    }
+
+    #[test]
+    fn verifies_xxh3_manifests() {
+        let workspace = tempfile::tempdir().unwrap();
+        let root = workspace.path();
+        let mut manifest = write_snapshot(root, &[("xxh3.bin", b"xxh3 content")]);
+        for file in manifest.files.iter_mut() {
+            let absolute = root.join(
+                file.backup_path
+                    .replace('\\', std::path::MAIN_SEPARATOR_STR),
+            );
+            file.hash =
+                crate::scanner::hash_file_with(&absolute, HashAlgorithm::Xxh3, None).unwrap();
+        }
+        let summary = verify(root, &manifest, None, Arc::new(AtomicBool::new(false))).unwrap();
+        assert_eq!(summary.status, "completed");
+        assert_eq!(summary.verified_files, 1);
+        assert_eq!(summary.hash_algorithm, "XXH3-64");
     }
 
     #[test]

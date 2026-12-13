@@ -1041,6 +1041,7 @@ enum RemoteDigest {
     Md5(md5::Md5),
     Sha1(sha1::Sha1),
     Sha256(Sha256),
+    Xxh3(Box<xxhash_rust::xxh3::Xxh3>),
 }
 
 impl RemoteDigest {
@@ -1049,6 +1050,7 @@ impl RemoteDigest {
             HashAlgorithm::Md5 => Self::Md5(md5::Md5::new()),
             HashAlgorithm::Sha1 => Self::Sha1(sha1::Sha1::new()),
             HashAlgorithm::Sha256 => Self::Sha256(Sha256::new()),
+            HashAlgorithm::Xxh3 => Self::Xxh3(Box::new(xxhash_rust::xxh3::Xxh3::new())),
         }
     }
 
@@ -1057,6 +1059,7 @@ impl RemoteDigest {
             Self::Md5(hasher) => hasher.update(bytes),
             Self::Sha1(hasher) => hasher.update(bytes),
             Self::Sha256(hasher) => hasher.update(bytes),
+            Self::Xxh3(hasher) => hasher.update(bytes),
         }
     }
 
@@ -1065,6 +1068,7 @@ impl RemoteDigest {
             Self::Md5(hasher) => format!("{:x}", hasher.finalize()),
             Self::Sha1(hasher) => format!("{:x}", hasher.finalize()),
             Self::Sha256(hasher) => format!("{:x}", hasher.finalize()),
+            Self::Xxh3(hasher) => format!("{:016x}", hasher.digest()),
         }
     }
 }

@@ -78,6 +78,10 @@ pub fn page_label(page: usize, language: ReportLanguage) -> String {
 
 fn french(english: &'static str) -> &'static str {
     match english {
+        "Click to enlarge" => "Cliquer pour agrandir",
+        "Previous frame" => "Image précédente",
+        "Next frame" => "Image suivante",
+        "Close" => "Fermer",
         "Backup Integrity Report" => "Rapport d'intégrité de sauvegarde",
         "Lattice Backup Integrity Report" => "Rapport d'intégrité Lattice Backup",
         "Content fingerprints, transfer results, and integrity records" => "Empreintes, résultats de transfert et dossiers d'intégrité",
@@ -265,6 +269,10 @@ fn french(english: &'static str) -> &'static str {
 
 fn russian(english: &'static str) -> &'static str {
     match english {
+        "Click to enlarge" => "Нажмите, чтобы увеличить",
+        "Previous frame" => "Предыдущий кадр",
+        "Next frame" => "Следующий кадр",
+        "Close" => "Закрыть",
         "Backup Integrity Report" => "Отчёт о целостности резервной копии",
         "Lattice Backup Integrity Report" => "Отчёт о целостности Lattice Backup",
         "Content fingerprints, transfer results, and integrity records" => "Отпечатки, результаты передачи и записи целостности",
@@ -448,6 +456,10 @@ fn russian(english: &'static str) -> &'static str {
 
 fn korean(english: &'static str) -> &'static str {
     match english {
+        "Click to enlarge" => "클릭하여 확대",
+        "Previous frame" => "이전 프레임",
+        "Next frame" => "다음 프레임",
+        "Close" => "닫기",
         "Backup Integrity Report" => "백업 무결성 보고서",
         "Lattice Backup Integrity Report" => "Lattice Backup 무결성 보고서",
         "Content fingerprints, transfer results, and integrity records" => "콘텐츠 지문, 전송 결과 및 무결성 기록",
@@ -631,6 +643,10 @@ fn korean(english: &'static str) -> &'static str {
 
 fn arabic(english: &'static str) -> &'static str {
     match english {
+        "Click to enlarge" => "انقر للتكبير",
+        "Previous frame" => "الإطار السابق",
+        "Next frame" => "الإطار التالي",
+        "Close" => "إغلاق",
         "Backup Integrity Report" => "تقرير سلامة النسخ الاحتياطي",
         "Lattice Backup Integrity Report" => "تقرير سلامة النسخ الاحتياطي من Lattice Backup",
         "Content fingerprints, transfer results, and integrity records" => "بصمات المحتوى ونتائج النقل وسجلات السلامة",

@@ -18,7 +18,9 @@ import {
   Database,
   Download,
   FileCheck2,
+  FileImage,
   FileText,
+  Filter,
   Fingerprint,
   FolderOpen,
   FolderTree,
@@ -397,6 +399,43 @@ export function SettingsView({
             </div>
           }
         />
+        <SettingRow
+          className="report-logo-setting"
+          icon={<FileImage size={20} />}
+          title="报告 Logo"
+          copy="在 HTML 与 PDF 报告的页眉显示品牌标识；支持 PNG 与 JPG，留空时使用默认页眉。"
+          control={
+            <div className="logo-setting">
+              <span className="logo-setting-name" dir="ltr">
+                {settings.reportLogoPath ? basename(settings.reportLogoPath) : "未选择"}
+              </span>
+              <button
+                className="secondary-button"
+                onClick={async () => {
+                  const selected = await open({
+                    multiple: false,
+                    filters: [
+                      { name: "Logo image", extensions: ["png", "jpg", "jpeg"] }
+                    ]
+                  });
+                  if (typeof selected === "string") {
+                    onChange({ ...settings, reportLogoPath: selected });
+                  }
+                }}
+              >
+                选择图片
+              </button>
+              {settings.reportLogoPath && (
+                <button
+                  className="text-button"
+                  onClick={() => onChange({ ...settings, reportLogoPath: "" })}
+                >
+                  移除
+                </button>
+              )}
+            </div>
+          }
+        />
       </section>
       <section className="panel settings-section scanning-section">
         <PanelHeading eyebrow="SCANNING" title="扫描与查重" />
@@ -419,6 +458,72 @@ export function SettingsView({
               label=""
               checked={settings.skipEmpty}
               onChange={(value) => onChange({ ...settings, skipEmpty: value })}
+            />
+          }
+        />
+        <SettingRow
+          className="filter-setting"
+          icon={<Filter size={20} />}
+          title="排除规则"
+          copy="每行一条规则，支持 * 和 ? 通配符；匹配源目录内的相对路径和文件名，例如 *.tmp、node_modules。"
+          control={
+            <textarea
+              className="filter-textarea"
+              rows={3}
+              dir="ltr"
+              placeholder={"*.tmp\nnode_modules"}
+              value={settings.excludeGlobs.join("\n")}
+              onChange={(event) =>
+                onChange({
+                  ...settings,
+                  excludeGlobs: event.target.value
+                    .split("\n")
+                    .map((line) => line.trim())
+                    .filter(Boolean)
+                })
+              }
+            />
+          }
+        />
+        <SettingRow
+          title="最大文件大小（MB）"
+          copy="超过该大小的文件将被跳过；0 表示不限制。"
+          control={
+            <input
+              className="filter-size-input"
+              type="number"
+              min={0}
+              value={settings.maxFileSizeMb}
+              onChange={(event) =>
+                onChange({
+                  ...settings,
+                  maxFileSizeMb: Math.max(0, Number(event.target.value) || 0)
+                })
+              }
+            />
+          }
+        />
+        <SettingRow
+          title="跳过系统目录"
+          copy="自动跳过 $RECYCLE.BIN、System Volume Information、回收站等系统维护目录。"
+          control={
+            <Toggle
+              label=""
+              checked={settings.skipSystemDirs}
+              onChange={(value) => onChange({ ...settings, skipSystemDirs: value })}
+            />
+          }
+        />
+        <SettingRow
+          title="扫描完成后自动开始备份"
+          copy="扫描分析结束后，如果已配置目标目录，将直接开始写入与校验，无需再次点击；关闭时仍由你确认后开始。"
+          control={
+            <Toggle
+              label=""
+              checked={settings.autoStartBackupAfterScan}
+              onChange={(value) =>
+                onChange({ ...settings, autoStartBackupAfterScan: value })
+              }
             />
           }
         />
@@ -467,14 +572,15 @@ export function SettingsView({
               </span>
             </span>
           }
-          copy="同时用于查重和复制后校验。默认推荐 SHA-256；MD5 与 SHA-1 仅用于兼容旧快照，不建议用于新备份。"
+          copy="同时用于查重和复制后校验。默认推荐 SHA-256；XXH3 适合大文件；MD5 与 SHA-1 仅用于兼容旧快照，不建议用于新备份。"
           control={
             <div className="segmented hash-segmented">
               {(
                 [
                   ["md5", "MD5"],
                   ["sha1", "SHA-1"],
-                  ["sha256", "SHA-256"]
+                  ["sha256", "SHA-256"],
+                  ["xxh3", "XXH3"]
                 ] as Array<[HashAlgorithm, string]>
               ).map(([value, label]) => (
                 <button

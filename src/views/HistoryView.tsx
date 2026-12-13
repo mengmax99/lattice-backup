@@ -145,16 +145,96 @@ export function HistoryView({
   onClear: () => void;
 }) {
   const language = useUiLanguage();
+  const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | "completed" | "warnings">("all");
+  const [rangeFilter, setRangeFilter] = useState<"all" | "7" | "30">("all");
+  const filteredItems = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    const cutoff =
+      rangeFilter === "all"
+        ? 0
+        : Date.now() - Number(rangeFilter) * 24 * 60 * 60 * 1000;
+    return items.filter((item) => {
+      if (statusFilter === "completed" && item.status !== "completed") return false;
+      if (statusFilter === "warnings" && item.status === "completed") return false;
+      const finishedAt = Date.parse(item.finishedAt);
+      if (cutoff > 0 && Number.isFinite(finishedAt) && finishedAt < cutoff) {
+        return false;
+      }
+      if (!needle) return true;
+      const haystack = [
+        item.reportId,
+        item.hashAlgorithm,
+        item.finishedAt,
+        ...item.destinations.map((destination) => destination.root),
+        ...item.destinations.map((destination) => destination.jobRoot),
+        ...item.destinations.map((destination) => destination.snapshotId),
+        ...item.artifacts.map((artifact) => artifact.htmlPath)
+      ]
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(needle);
+    });
+  }, [items, query, statusFilter, rangeFilter]);
   return (
     <div className="history-stack">
       <div className="history-toolbar">
-        <span>{formatCount(language, "records", items.length)}</span>
+        <span>
+          {formatCount(language, "records", filteredItems.length)} /{" "}
+          {formatCount(language, "records", items.length)}
+        </span>
         {items.length > 0 && (
           <button className="secondary-button" onClick={onClear}>
             <Trash2 size={15} /> 清空本地记录
           </button>
         )}
       </div>
+      {items.length > 0 && (
+        <div className="history-filters">
+          <label className="history-search">
+            <Search size={15} />
+            <input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder={translateUiText(
+                "搜索报告 ID、目标路径或快照",
+                language
+              )}
+            />
+          </label>
+          <div className="segmented history-status-filter">
+            <button
+              className={statusFilter === "all" ? "selected" : ""}
+              onClick={() => setStatusFilter("all")}
+            >
+              {translateUiText("全部", language)}
+            </button>
+            <button
+              className={statusFilter === "completed" ? "selected" : ""}
+              onClick={() => setStatusFilter("completed")}
+            >
+              {translateUiText("全部完成", language)}
+            </button>
+            <button
+              className={statusFilter === "warnings" ? "selected" : ""}
+              onClick={() => setStatusFilter("warnings")}
+            >
+              {translateUiText("需要检查", language)}
+            </button>
+          </div>
+          <select
+            className="history-range-filter"
+            value={rangeFilter}
+            onChange={(event) =>
+              setRangeFilter(event.target.value as "all" | "7" | "30")
+            }
+          >
+            <option value="all">{translateUiText("全部时间", language)}</option>
+            <option value="7">{translateUiText("最近 7 天", language)}</option>
+            <option value="30">{translateUiText("最近 30 天", language)}</option>
+          </select>
+        </div>
+      )}
       {items.length === 0 ? (
         <section className="panel large-empty">
           <div className="empty-icon-large">
@@ -166,8 +246,16 @@ export function HistoryView({
             创建备份 <ArrowRight size={16} />
           </button>
         </section>
+      ) : filteredItems.length === 0 ? (
+        <section className="panel large-empty">
+          <div className="empty-icon-large">
+            <Search size={32} />
+          </div>
+          <h2>{translateUiText("没有匹配的记录", language)}</h2>
+          <p>{translateUiText("调整搜索词或筛选条件后再试。", language)}</p>
+        </section>
       ) : (
-        items.map((item) => {
+        filteredItems.map((item) => {
           const copiedBytes = item.destinations.reduce(
             (sum, destination) => sum + destination.copiedBytes,
             0
