@@ -17,11 +17,16 @@ export const defaultSettings: JobSettings = {
   preserveTimestamps: true,
   mediaFrameCount: 1,
   reportLanguage: "zh-CN",
+  reportLogoPath: "",
   folderName: "",
   retentionEnabled: false,
   retentionKeepSnapshots: 5,
   notificationsEnabled: true,
-  closeToTray: true
+  closeToTray: true,
+  excludeGlobs: [],
+  skipSystemDirs: true,
+  maxFileSizeMb: 0,
+  autoStartBackupAfterScan: false
 };
 
 export const defaultTaskSchedule: TaskSchedule = {
@@ -38,7 +43,8 @@ export const defaultTaskSchedule: TaskSchedule = {
 export const hashAlgorithmLabels: Record<HashAlgorithm, string> = {
   md5: "MD5",
   sha1: "SHA-1",
-  sha256: "SHA-256"
+  sha256: "SHA-256",
+  xxh3: "XXH3-64"
 };
 
 export const reportLanguageLabels: Record<JobSettings["reportLanguage"], string> = {
@@ -151,7 +157,8 @@ export function estimateBackupTime(
   const hashRates: Record<HashAlgorithm, number> = {
     md5: 960 * mb,
     sha1: 720 * mb,
-    sha256: 520 * mb
+    sha256: 520 * mb,
+    xxh3: 1600 * mb
   };
   const measuredSpeeds = new Map<string, number>();
   for (const item of historyItems) {

@@ -1,6 +1,6 @@
 # Code Provenance and Quality Audit
 
-Audit date: 2026-12-04
+Audit date: 2026-12-04. Metrics refreshed: 2026-12-13.
 
 ## Scope
 
@@ -41,6 +41,7 @@ The release quality gate covers:
 
 ```bash
 npm run check
+npm run test:unit
 cargo fmt --manifest-path src-tauri/Cargo.toml -- --check
 cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
 cargo test --manifest-path src-tauri/Cargo.toml
@@ -49,17 +50,23 @@ cargo test --manifest-path src-tauri/Cargo.toml
 Current status:
 
 - TypeScript strict compilation and Vite production build: passed.
-- UI translation coverage: 387 source strings and 435 translated messages.
-- Report translation coverage: 176 strings.
+- UI translation coverage: 535 source strings and 588 translated messages.
+- Report translation coverage: 183 strings.
 - Rust formatting: passed.
 - Clippy with warnings denied: passed.
-- Rust tests: 22 passed, 0 failed, 1 manual large-file stress test ignored.
+- Rust tests: 80 passed, 0 failed, 1 manual large-file stress test ignored.
+- Frontend unit tests: 17 passed (Vitest, `src/lib/domain.test.ts`).
 
-The automated suite covers deduplication with MD5, SHA-1, and SHA-256;
-multi-target copy and verification; optional verification skipping; partial-file
-resume; incremental snapshots, hard-link reuse, fallback, and retention; media
-metadata and frame reports; all report formats and languages; local SFTP, FTP,
-explicit FTPS, and implicit FTPS transfers; and system credential storage.
+The automated suite covers deduplication with MD5, SHA-1, SHA-256, and XXH3-64;
+scan exclusion rules; multi-target copy and verification; optional verification
+skipping; partial-file resume; incremental snapshots, hard-link reuse, fallback,
+and retention; snapshot comparison between manifests; ASC MHL 2.0 C4 encoding,
+Appendix G directory hashes validated against the official reference
+implementation, export/verify roundtrips, tamper, missing-file, unsafe-path,
+second-generation `verified`/`failed` actions, chain C4 checks, and
+latest-generation resolution; media metadata and frame reports; custom report
+logo embedding; all report formats and languages; local SFTP, FTP, explicit
+FTPS, and implicit FTPS transfers; and system credential storage.
 
 ## Maintainability assessment
 

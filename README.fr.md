@@ -28,8 +28,9 @@ les rapports multimédias et les copies vers plusieurs cibles.
 
 ## Fonctions principales
 
-- Déduplication par taille puis MD5, SHA-1 ou SHA-256.
+- Déduplication par taille puis MD5, SHA-1, SHA-256 ou XXH3-64.
 - Copie vers plusieurs cibles, avec vérification indépendante.
+- Export et vérification ASC MHL 2.0 (listes de hachage de livraison, empreintes de dossiers et racine, chaîne C4).
 - Réglage des flux et tampons selon le stockage local, amovible ou réseau.
 - Copie en flux, reprise, points de contrôle tous les 256 Mo et nouvelles tentatives.
 - Instantanés immuables avec réutilisation par liens physiques.

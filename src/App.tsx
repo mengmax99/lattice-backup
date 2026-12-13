@@ -166,6 +166,7 @@ export default function App() {
   const [remoteRunningJobId, setRemoteRunningJobId] = useState<string | null>(null);
   const [runningTaskIds, setRunningTaskIds] = useState<string[]>([]);
   const taskRunLockRef = useRef(false);
+  const pendingAutoBackupRef = useRef(false);
   const lastProgressEventRef = useRef(0);
   const taskTemplatesRef = useRef(taskTemplates);
   const [uiPreferences, setUiPreferences] = useState<UiPreferences>(() => ({
@@ -549,11 +550,19 @@ export default function App() {
           includeHidden: settings.includeHidden,
           skipEmpty: settings.skipEmpty,
           duplicatePolicy: settings.duplicatePolicy,
-          hashAlgorithm: settings.hashAlgorithm
+          hashAlgorithm: settings.hashAlgorithm,
+          excludeGlobs: settings.excludeGlobs,
+          skipSystemDirs: settings.skipSystemDirs,
+          maxFileSizeBytes:
+            settings.maxFileSizeMb > 0
+              ? Math.round(settings.maxFileSizeMb * 1024 * 1024)
+              : null
         }
       });
       setScanResult(result);
       setPage("backup");
+      pendingAutoBackupRef.current =
+        settings.autoStartBackupAfterScan && targets.length > 0 && result.fileCount > 0;
     } catch (error) {
       setToast({ ...toastError(error, uiPreferences.language), kind: "error" });
       setScanProgress(null);
@@ -618,9 +627,10 @@ export default function App() {
           verifyAfterCopy: settings.verifyAfterCopy,
           preserveTimestamps: settings.preserveTimestamps,
           mediaFrameCount: settings.mediaFrameCount,
-            reportLanguage: settings.reportLanguage,
-            retentionEnabled: settings.retentionEnabled,
-            retentionKeepSnapshots: settings.retentionKeepSnapshots
+          reportLanguage: settings.reportLanguage,
+          reportLogoPath: settings.reportLogoPath.trim() || null,
+          retentionEnabled: settings.retentionEnabled,
+          retentionKeepSnapshots: settings.retentionKeepSnapshots
         }
       });
       setBackupResult(result);
@@ -659,6 +669,14 @@ export default function App() {
       setBackupPaused(false);
     }
   }
+
+  useEffect(() => {
+    if (!pendingAutoBackupRef.current) return;
+    pendingAutoBackupRef.current = false;
+    if (scanResult && !backingUp) {
+      void handleBackup();
+    }
+  }, [scanResult]);
 
   async function cancelBackup() {
     if (!scanResult) return;
@@ -948,7 +966,13 @@ export default function App() {
           includeHidden: template.settings.includeHidden,
           skipEmpty: template.settings.skipEmpty,
           duplicatePolicy: template.settings.duplicatePolicy,
-          hashAlgorithm: template.settings.hashAlgorithm
+          hashAlgorithm: template.settings.hashAlgorithm,
+          excludeGlobs: template.settings.excludeGlobs,
+          skipSystemDirs: template.settings.skipSystemDirs,
+          maxFileSizeBytes:
+            template.settings.maxFileSizeMb > 0
+              ? Math.round(template.settings.maxFileSizeMb * 1024 * 1024)
+              : null
         }
       });
       const folderName = template.settings.folderName.trim() || defaultFolderName();
@@ -960,9 +984,10 @@ export default function App() {
           verifyAfterCopy: template.settings.verifyAfterCopy,
           preserveTimestamps: template.settings.preserveTimestamps,
           mediaFrameCount: template.settings.mediaFrameCount,
-            reportLanguage: template.settings.reportLanguage,
-            retentionEnabled: template.settings.retentionEnabled,
-            retentionKeepSnapshots: template.settings.retentionKeepSnapshots
+          reportLanguage: template.settings.reportLanguage,
+          reportLogoPath: template.settings.reportLogoPath.trim() || null,
+          retentionEnabled: template.settings.retentionEnabled,
+          retentionKeepSnapshots: template.settings.retentionKeepSnapshots
         }
       });
       setHistoryItems((items) => [
@@ -1201,6 +1226,12 @@ export default function App() {
               }}
               onScan={handleScan}
               onBackup={handleBackup}
+              onAutoStartChange={(value) =>
+                setSettings((current) => ({
+                  ...current,
+                  autoStartBackupAfterScan: value
+                }))
+              }
               onCancel={cancelBackup}
               onCancelScan={cancelScan}
               backupPaused={backupPaused}

@@ -5,6 +5,37 @@ it remains in developer preview.
 
 ## Unreleased
 
+## 0.10.0 - 2026-12-13
+
+- Added XXH3-64 content fingerprints across scanning, deduplication, read-back
+  verification, snapshot verification, restore verification, and remote
+  transfer; manifests with 16-character digests are recognized automatically by
+  `HashAlgorithm::from_digest` in `src-tauri/src/models.rs`.
+- Added scan exclusion rules: glob patterns, system-directory skipping, and a
+  maximum file size, configurable in preferences and per run on the backup
+  page (`scanner::ExcludeMatcher`).
+- Added a snapshot diff panel to the Verify page: pick two snapshots and see
+  added, modified, and removed files with sizes, backed by
+  `src-tauri/src/diff.rs` and the `compare_snapshots` command.
+- Estimated write size is now compared with each target's free space before
+  copying, with an inline warning when space is tight.
+- Added search, status, and date-range filters to task history.
+- Added an optional custom report logo (PNG or JPG) embedded in the HTML header
+  and the PDF hero. `ReportDocument.report_logo_path` is skipped during JSON
+  serialization; the PDF rasterizes the logo to RGB so viewers can render it.
+- Added an "start backup automatically after scanning" preference, also
+  available as a checkbox next to the scan button.
+- Added Vitest frontend unit tests for schedule math, settings normalization,
+  and backup-time estimates (`npm run test:unit`, `src/lib/domain.test.ts`);
+  `npm test` now runs the build, unit tests, and Rust suite together.
+- Added ASC MHL 2.0 delivery export and verification: any complete snapshot can
+  be exported from the Verify page to `ascmhl/NNNN_<job>_<time>Z.mhl` with
+  per-file hashes, Appendix G directory and root hashes, and an append-only
+  `ascmhl_chain.xml` carrying C4 generation IDs. Verification re-hashes every
+  listed file, recomputes directory and root hashes, and cross-checks the chain
+  without modifying the delivery (`src-tauri/src/mhl.rs`, commands `export_mhl`
+  and `verify_mhl`). Snapshots stored with SHA-256 are re-read once and recorded
+  as MD5 + XXH64 because ASC MHL 2.0 has no SHA-256 element.
 - Fixed terminal-theme layout regressions: topbar controls no longer wrap onto
   multiple lines, the sidebar scrolls inside its own column instead of scrolling
   the whole window, and long navigation hints stay on one line.

@@ -8,7 +8,7 @@ export type Page =
   | "remote"
   | "settings";
 export type DuplicatePolicy = "skip" | "keep";
-export type HashAlgorithm = "md5" | "sha1" | "sha256";
+export type HashAlgorithm = "md5" | "sha1" | "sha256" | "xxh3";
 export type VideoFrameCount = 1 | 5 | 10;
 export type ReportLanguage =
   | "zh-CN"
@@ -210,11 +210,16 @@ export interface JobSettings {
   preserveTimestamps: boolean;
   mediaFrameCount: VideoFrameCount;
   reportLanguage: ReportLanguage;
+  reportLogoPath: string;
   folderName: string;
   retentionEnabled: boolean;
   retentionKeepSnapshots: number;
   notificationsEnabled: boolean;
   closeToTray: boolean;
+  excludeGlobs: string[];
+  skipSystemDirs: boolean;
+  maxFileSizeMb: number;
+  autoStartBackupAfterScan: boolean;
 }
 
 export type TaskScheduleFrequency = "manual" | "daily" | "weekly";
@@ -405,6 +410,34 @@ export interface RestoreDiscovery {
   warnings: string[];
 }
 
+export interface SnapshotDiffEntry {
+  backupPath: string;
+  sourcePath: string;
+  size: number;
+  previousSize: number | null;
+}
+
+export interface SnapshotDiffSummary {
+  baseSnapshotId: string;
+  compareSnapshotId: string;
+  baseCreatedAt: string;
+  compareCreatedAt: string;
+  baseManifestPath: string;
+  compareManifestPath: string;
+  addedCount: number;
+  modifiedCount: number;
+  removedCount: number;
+  unchangedCount: number;
+  addedBytes: number;
+  modifiedBytes: number;
+  removedBytes: number;
+  added: SnapshotDiffEntry[];
+  modified: SnapshotDiffEntry[];
+  removed: SnapshotDiffEntry[];
+  truncated: boolean;
+  warnings: string[];
+}
+
 export interface VerifyRequest {
   jobId: string;
   manifestPath: string;
@@ -414,7 +447,7 @@ export interface VerifyRequest {
 
 export interface VerifyProgress {
   jobId: string;
-  phase: "preparing" | "verifying" | "complete" | "cancelled";
+  phase: "preparing" | "hashing" | "verifying" | "complete" | "cancelled";
   processedFiles: number;
   totalFiles: number;
   hashedBytes: number;
@@ -436,7 +469,9 @@ export interface VerifyIssue {
     | "unreadable"
     | "unsafePath"
     | "unsupportedHash"
-    | "unknownPath";
+    | "unknownPath"
+    | "contentMismatch"
+    | "structureMismatch";
   detail: string;
 }
 
@@ -455,6 +490,44 @@ export interface VerifySummary {
   verifiedFiles: number;
   failedFiles: number;
   hashAlgorithm: string;
+  issues: VerifyIssue[];
+  issuesTruncated: boolean;
+  warnings: string[];
+}
+
+export interface MhlExportResult {
+  mhlPath: string;
+  chainPath: string;
+  snapshotId: string;
+  sequence: number;
+  fileCount: number;
+  totalBytes: number;
+  algorithms: string[];
+  rehashedFiles: number;
+  rehashedBytes: number;
+  verifiedActions: number;
+  failedActions: number;
+  elapsedMs: number;
+  warnings: string[];
+}
+
+export interface MhlVerifySummary {
+  jobId: string;
+  status: "completed" | "completedWithWarnings" | "cancelled";
+  mhlPath: string;
+  rootPath: string;
+  startedAt: string;
+  finishedAt: string;
+  elapsedMs: number;
+  totalFiles: number;
+  totalBytes: number;
+  checkedFiles: number;
+  checkedBytes: number;
+  verifiedFiles: number;
+  failedFiles: number;
+  algorithms: string[];
+  directoryHashesChecked: number;
+  directoryHashesFailed: number;
   issues: VerifyIssue[];
   issuesTruncated: boolean;
   warnings: string[];

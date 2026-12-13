@@ -235,7 +235,7 @@ pub fn extract_thumbnail(
             "-frames:v",
             "1",
             "-vf",
-            "scale='min(640,iw)':-2",
+            "scale='min(960,iw)':-2",
             "-q:v",
             "3",
         ])
@@ -302,7 +302,7 @@ pub fn extract_thumbnails(
             "-frames:v",
             &frame_count_arg,
             "-vf",
-            "fps=5,scale='min(640,iw)':-2",
+            "fps=5,scale='min(960,iw)':-2",
             "-q:v",
             "3",
             "-start_number",

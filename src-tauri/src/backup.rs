@@ -310,6 +310,7 @@ pub fn run_backup(
         verify_after_copy: request.verify_after_copy,
         media_frame_count: request.media_frame_count.clamp(1, 10),
         report_language: request.report_language,
+        report_logo_path: request.report_logo_path.as_deref(),
     };
     let artifacts = match report::write_reports(&document, &destination_summaries) {
         Ok(artifacts) => artifacts,
@@ -1262,6 +1263,9 @@ mod tests {
             skip_empty: true,
             duplicate_policy: DuplicatePolicy::Skip,
             hash_algorithm: HashAlgorithm::Sha256,
+            exclude_globs: Vec::new(),
+            skip_system_dirs: true,
+            max_file_size_bytes: None,
         };
         let (scan_summary, manifest) =
             scan_job(&scan_request, Arc::new(AtomicBool::new(false)), |_| {}).unwrap();
@@ -1279,6 +1283,7 @@ mod tests {
             preserve_timestamps: true,
             media_frame_count: 1,
             report_language: ReportLanguage::ZhCn,
+            report_logo_path: None,
             retention_enabled: false,
             retention_keep_snapshots: 5,
         };
@@ -1368,6 +1373,9 @@ mod tests {
             skip_empty: true,
             duplicate_policy: DuplicatePolicy::Skip,
             hash_algorithm: HashAlgorithm::Sha256,
+            exclude_globs: Vec::new(),
+            skip_system_dirs: true,
+            max_file_size_bytes: None,
         };
         let (scan_summary, manifest) =
             scan_job(&scan_request, Arc::new(AtomicBool::new(false)), |_| {}).unwrap();
@@ -1388,6 +1396,7 @@ mod tests {
             preserve_timestamps: true,
             media_frame_count: 5,
             report_language: ReportLanguage::EnUs,
+            report_logo_path: None,
             retention_enabled: false,
             retention_keep_snapshots: 5,
         };
@@ -1416,6 +1425,8 @@ mod tests {
         assert!(html.contains("<img"));
         assert!(html.contains("frame-grid"));
         assert!(html.contains("5 consecutive frames"));
+        assert!(html.contains("class=\"lightbox\""));
+        assert!(html.contains("data-caption"));
         let csv = fs::read_to_string(&artifact.csv_path).unwrap();
         assert!(csv.starts_with("\u{feff}Change,Status,Reuse method,Source,Target"));
         assert!(csv.contains("Verified"));
@@ -1483,6 +1494,9 @@ mod tests {
             skip_empty: true,
             duplicate_policy: DuplicatePolicy::Skip,
             hash_algorithm: HashAlgorithm::Sha256,
+            exclude_globs: Vec::new(),
+            skip_system_dirs: true,
+            max_file_size_bytes: None,
         };
         let scan_bucket = Arc::new(std::sync::atomic::AtomicUsize::new(0));
         let scan_progress = Arc::clone(&scan_bucket);
@@ -1521,6 +1535,7 @@ mod tests {
             preserve_timestamps: true,
             media_frame_count: 1,
             report_language: ReportLanguage::ZhCn,
+            report_logo_path: None,
             retention_enabled: false,
             retention_keep_snapshots: 5,
         };
@@ -1637,6 +1652,7 @@ mod tests {
             preserve_timestamps: false,
             media_frame_count: 1,
             report_language: ReportLanguage::ZhCn,
+            report_logo_path: None,
             retention_enabled: false,
             retention_keep_snapshots: 5,
         };
@@ -1695,6 +1711,7 @@ mod tests {
             preserve_timestamps: false,
             media_frame_count: 1,
             report_language: ReportLanguage::ZhCn,
+            report_logo_path: None,
             retention_enabled: false,
             retention_keep_snapshots: 5,
         };
@@ -1740,6 +1757,9 @@ mod tests {
             skip_empty: false,
             duplicate_policy: DuplicatePolicy::Skip,
             hash_algorithm: HashAlgorithm::Sha256,
+            exclude_globs: Vec::new(),
+            skip_system_dirs: true,
+            max_file_size_bytes: None,
         };
         let (scan_summary, manifest) =
             scan_job(&scan_request, Arc::new(AtomicBool::new(false)), |_| {}).unwrap();
@@ -1751,6 +1771,7 @@ mod tests {
             preserve_timestamps: true,
             media_frame_count: 1,
             report_language: ReportLanguage::ZhCn,
+            report_logo_path: None,
             retention_enabled: false,
             retention_keep_snapshots: 5,
         };
@@ -1782,6 +1803,7 @@ mod tests {
             preserve_timestamps: true,
             media_frame_count: 1,
             report_language: ReportLanguage::ZhCn,
+            report_logo_path: None,
             retention_enabled: false,
             retention_keep_snapshots: 5,
         };
@@ -1851,6 +1873,9 @@ mod tests {
             skip_empty: false,
             duplicate_policy: DuplicatePolicy::Skip,
             hash_algorithm: HashAlgorithm::Sha256,
+            exclude_globs: Vec::new(),
+            skip_system_dirs: true,
+            max_file_size_bytes: None,
         };
 
         let run_once = |retention_enabled: bool, keep: usize| {
@@ -1864,6 +1889,7 @@ mod tests {
                 preserve_timestamps: false,
                 media_frame_count: 1,
                 report_language: ReportLanguage::ZhCn,
+                report_logo_path: None,
                 retention_enabled,
                 retention_keep_snapshots: keep,
             };
@@ -1954,6 +1980,7 @@ mod tests {
             preserve_timestamps: false,
             media_frame_count: 1,
             report_language: ReportLanguage::ZhCn,
+            report_logo_path: None,
             retention_enabled: false,
             retention_keep_snapshots: 5,
         };
@@ -2024,6 +2051,9 @@ mod tests {
             skip_empty: true,
             duplicate_policy: DuplicatePolicy::Skip,
             hash_algorithm: HashAlgorithm::Sha256,
+            exclude_globs: Vec::new(),
+            skip_system_dirs: true,
+            max_file_size_bytes: None,
         };
         let (scan_summary, manifest) =
             scan_job(&scan_request, Arc::new(AtomicBool::new(false)), |_| {}).unwrap();
@@ -2035,6 +2065,7 @@ mod tests {
             preserve_timestamps: false,
             media_frame_count: 1,
             report_language: ReportLanguage::ZhCn,
+            report_logo_path: None,
             retention_enabled: false,
             retention_keep_snapshots: 5,
         };
@@ -2100,6 +2131,9 @@ mod tests {
             skip_empty: true,
             duplicate_policy: DuplicatePolicy::Skip,
             hash_algorithm: HashAlgorithm::Sha256,
+            exclude_globs: Vec::new(),
+            skip_system_dirs: true,
+            max_file_size_bytes: None,
         };
         let (scan_summary, manifest) =
             scan_job(&scan_request, Arc::new(AtomicBool::new(false)), |_| {}).unwrap();
@@ -2111,6 +2145,7 @@ mod tests {
             preserve_timestamps: false,
             media_frame_count: 1,
             report_language: ReportLanguage::ZhCn,
+            report_logo_path: None,
             retention_enabled: false,
             retention_keep_snapshots: 5,
         };
