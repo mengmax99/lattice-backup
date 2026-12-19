@@ -25,7 +25,6 @@ import {
   FolderTree,
   Film,
   Gauge,
-  Github,
   HardDrive,
   History,
   Home,

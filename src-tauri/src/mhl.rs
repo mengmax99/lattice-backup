@@ -16,7 +16,7 @@ use crate::snapshots::SnapshotManifest;
 use crate::verify::{VerifyEmit, VerifyTracker};
 use chrono::{DateTime, SecondsFormat, Utc};
 use quick_xml::events::Event;
-use quick_xml::Reader;
+use quick_xml::{Reader, XmlVersion};
 use sha2::Sha512;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs;
@@ -450,16 +450,16 @@ fn read_chain(path: &Path) -> Result<Vec<ChainEntry>, String> {
         match reader.read_event() {
             Ok(Event::Start(event)) => {
                 depth += 1;
-                let name = String::from_utf8_lossy(event.name().as_ref()).to_string();
+                let name = event.name().as_ref().to_string();
                 match name.as_str() {
                     "hashlist" => {
                         let sequence = event
                             .attributes()
                             .flatten()
-                            .find(|attribute| attribute.key.as_ref() == b"sequencenr")
+                            .find(|attribute| attribute.key.as_ref() == "sequencenr")
                             .and_then(|attribute| {
                                 attribute
-                                    .unescape_value()
+                                    .normalized_value(XmlVersion::default())
                                     .ok()
                                     .and_then(|value| value.trim().parse::<u64>().ok())
                             });
@@ -475,14 +475,14 @@ fn read_chain(path: &Path) -> Result<Vec<ChainEntry>, String> {
             }
             Ok(Event::Text(text)) => {
                 if capture.is_some() {
-                    if let Ok(value) = text.unescape() {
+                    if let Ok(value) = quick_xml::escape::unescape(text.as_ref()) {
                         buffer.push_str(value.trim());
                     }
                 }
             }
             Ok(Event::End(event)) => {
                 depth -= 1;
-                let name = String::from_utf8_lossy(event.name().as_ref()).to_string();
+                let name = event.name().as_ref().to_string();
                 if let Some(target) = capture.take() {
                     if let Some((_, path, c4)) = current.as_mut() {
                         match target {
@@ -1067,20 +1067,19 @@ enum TextTarget {
     Leaf(MhlAlgorithm),
 }
 
-fn local_name(raw: &[u8]) -> String {
-    let bytes = match raw.iter().position(|byte| *byte == b':') {
-        Some(index) => &raw[index + 1..],
-        None => raw,
-    };
-    String::from_utf8_lossy(bytes).to_string()
+fn local_name(raw: &str) -> String {
+    match raw.split_once(':') {
+        Some((_, local)) => local.to_string(),
+        None => raw.to_string(),
+    }
 }
 
-fn attribute_value(event: &quick_xml::events::BytesStart<'_>, key: &[u8]) -> Option<String> {
+fn attribute_value(event: &quick_xml::events::BytesStart<'_>, key: &str) -> Option<String> {
     event
         .attributes()
         .flatten()
         .find(|attribute| attribute.key.as_ref() == key)
-        .and_then(|attribute| attribute.unescape_value().ok())
+        .and_then(|attribute| attribute.normalized_value(XmlVersion::default()).ok())
         .map(|value| value.into_owned())
 }
 
@@ -1115,12 +1114,12 @@ fn parse_mhl(text: &str) -> Result<ParsedMhl, String> {
                         None
                     }
                     "path" => {
-                        pending_size = parse_size(attribute_value(&event, b"size"));
+                        pending_size = parse_size(attribute_value(&event, "size"));
                         Some(TextTarget::Path)
                     }
                     leaf => match MhlAlgorithm::from_element(leaf) {
                         Some(algorithm) => {
-                            leaf_action = attribute_value(&event, b"action")
+                            leaf_action = attribute_value(&event, "action")
                                 .unwrap_or_else(|| "original".into());
                             Some(TextTarget::Leaf(algorithm))
                         }
@@ -1131,14 +1130,14 @@ fn parse_mhl(text: &str) -> Result<ParsedMhl, String> {
             }
             Ok(Event::Text(event)) => {
                 if capture.is_some() {
-                    if let Ok(value) = event.unescape() {
+                    if let Ok(value) = quick_xml::escape::unescape(event.as_ref()) {
                         buffer.push_str(value.as_ref());
                     }
                 }
             }
             Ok(Event::CData(event)) => {
                 if capture.is_some() {
-                    buffer.push_str(&String::from_utf8_lossy(event.as_ref()));
+                    buffer.push_str(event.as_ref());
                 }
             }
             Ok(Event::End(event)) => {

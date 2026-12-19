@@ -25,7 +25,6 @@ import {
   FolderTree,
   Film,
   Gauge,
-  Github,
   HardDrive,
   History,
   Home,
@@ -53,6 +52,7 @@ import {
   Zap
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { GithubMark } from "./brand-icons";
 import {
   defaultUiPreferences,
   formatCount,
@@ -252,7 +252,7 @@ export function Sidebar({
         title={AUTHOR_HOMEPAGE}
         aria-label={`Open ${AUTHOR_NAME} GitHub profile`}
       >
-        <Github size={14} />
+        <GithubMark size={14} />
         <span>
           <strong>{AUTHOR_NAME}</strong>
           <small>github.com/mengmax99</small>

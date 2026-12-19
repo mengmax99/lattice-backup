@@ -12,7 +12,9 @@ export default defineConfig({
   envPrefix: ["VITE_", "TAURI_"],
   build: {
     target: ["es2021", "chrome105", "safari13"],
-    minify: process.env.TAURI_DEBUG ? false : "esbuild",
+    // Vite 8 minifies with Oxc by default; the esbuild minifier now needs
+    // esbuild installed separately and is deprecated.
+    minify: process.env.TAURI_DEBUG ? false : true,
     sourcemap: Boolean(process.env.TAURI_DEBUG)
   }
 });
